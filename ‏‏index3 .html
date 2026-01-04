@@ -1,0 +1,1045 @@
+```html
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <title>مقياس هيرمان لأنماط التفكير</title>
+  <link href="What_z.jpeg1.jpeg" rel="icon" type="image/x-icon"/>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap');
+    :root {
+      --bg: #1f2937; /* خلفية غامقة */
+      --card: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --line: #4b5563;
+      --shadow: 0 4px 20px rgba(0,0,0,0.3);
+      --radius: 8px; /* حواف أقل دائرية */
+
+      /* ألوان جديدة مريحة */
+      --Acol: #a5b4fc; /* بنفسجي فاتح مريح */
+      --Bcol: #86efac; /* أخضر فاتح مريح */
+      --Ccol: #fca5a5; /* أحمر فاتح مريح */
+      --Dcol: #fde047; /* أصفر فاتح مريح */
+
+      --Atext: #4f46e5;
+      --Btext: #059669;
+      --Ctext: #dc2626;
+      --Dtext: #3b82f6;
+
+      --accent: #6366f1;
+      --accent2: #3b82f6;
+
+      --danger: #ef4444;
+
+      /* مخطط اللقطة */
+      --chartLine: #6366f1;
+      --chartLineAlpha: 0.7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { margin: 0; background: linear-gradient(135deg, var(--bg), #111827); color: var(--text); font-family: 'Noto Sans Arabic', sans-serif; line-height: 1.7; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    header, .card { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.05); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    header:hover, .card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); animation: pulse 1.5s infinite; }
+    header { margin-bottom: 20px; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(99,102,241,0.4); } 70% { box-shadow: 0 0 0 10px rgba(99,102,241,0); } 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } }
+    h1 { margin: 0 0 8px; font-size: 30px; font-weight: 900; letter-spacing: 1px; animation: fadeIn 1s ease-in-out; text-align: center; } /* جعل h1 في الوسط */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .muted { color: var(--muted); font-size: 16px; line-height: 1.7; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+    .space { justify-content: space-between; }
+
+    /* شارات جديدة */
+    .badge { display: inline-flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 8px; border: 1px solid var(--line); background: linear-gradient(135deg, #4b5563, #374151); font-weight: 900; font-size: 15px; color: #f3f4f6; white-space: nowrap; transition: background 0.3s ease, transform 0.3s ease; }
+    .badge:hover { background: linear-gradient(135deg, #6b7280, #4b5563); transform: scale(1.05); }
+    .badge svg { width: 22px; height: 22px; }
+
+    .divider { height: 2px; background: var(--line); margin: 20px 0; }
+    .sectionTitle { font-size: 22px; font-weight: 900; margin: 0 0 14px; display: flex; align-items: center; gap: 14px; color: #f3f4f6; animation: fadeIn 0.8s ease-in-out; }
+    .sectionTitle .icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1); background: rgba(99,102,241,0.15); transition: background 0.3s ease, rotate 0.3s ease; }
+    .sectionTitle:hover .icon { background: rgba(99,102,241,0.25); transform: rotate(360deg); }
+    .sectionTitle .icon svg { width: 22px; height: 22px; }
+
+    /* أزرار جديدة */
+    button { border: 0; padding: 14px 20px; border-radius: 8px; cursor: pointer; font-weight: 900; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 4px 14px rgba(99,102,241,0.3); transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; animation: bounceIn 0.5s ease; }
+    @keyframes bounceIn { 0% { transform: scale(0.9); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); } }
+    button:hover { filter: brightness(1.1); box-shadow: 0 6px 18px rgba(99,102,241,0.4); transform: translateY(-2px); }
+    button:active { transform: scale(0.97); }
+    button.secondary { background: #4b5563; color: #f3f4f6; box-shadow: none; border: 1px solid rgba(99,102,241,0.2); display: flex; align-items: center; gap: 8px; }
+    button.secondary:hover { background: #6b7280; transform: translateY(-2px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .page { display: none; }
+    .page.active { display: block; animation: slideIn 0.5s ease; }
+    @keyframes slideIn { from { transform: translateX(50px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ===== صفحة البداية ===== */
+    .startGrid { display: grid; grid-template-columns: 1fr 1fr; /* تغيير إلى شبكة للعرض جنباً إلى جنب */ gap: 20px; }
+    .startBox { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: linear-gradient(135deg, rgba(99,102,241,0.1), var(--card)); transition: box-shadow 0.3s ease; }
+    .startBox:hover { box-shadow: 0 6px 24px rgba(99,102,241,0.2); }
+    .startLead { margin: 0; font-size: 17px; font-weight: 800; color: #e5e7eb; line-height: 1.9; padding: 16px; border-radius: var(--radius); border: 1px solid rgba(99,102,241,0.15); background: linear-gradient(135deg, rgba(99,102,241,0.12), transparent 60%); }
+    .instTitle { margin-top: 16px; font-weight: 900; font-size: 22px; display: flex; align-items: center; gap: 14px; color: #f3f4f6; }
+    .instTitle .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 2px 10px rgba(99,102,241,0.4); animation: dotPulse 1.5s infinite; }
+    @keyframes dotPulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    .instList { margin: 14px 0 0; padding: 0 24px 0 0; line-height: 1.9; font-weight: 700; color: #d1d5db; }
+    .instList li { margin-bottom: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.08); background: linear-gradient(135deg, rgba(236,72,153,0.15), transparent 60%); transition: background 0.3s ease, transform 0.3s ease; }
+    .instList li:hover { background: linear-gradient(135deg, rgba(236,72,153,0.2), transparent 60%); transform: translateX(5px); }
+    .startImage { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); padding: 14px; display: flex; align-items: center; justify-content: center; transition: transform 0.3s ease; }
+    .startImage:hover { transform: scale(1.03); }
+    .startImage img { width: 100%; height: auto; display: block; border-radius: var(--radius); max-height: 480px; object-fit: contain; box-shadow: 0 4px 14px rgba(0,0,0,0.2); animation: imageFade 1s ease-in-out; }
+    @keyframes imageFade { from { opacity: 0; } to { opacity: 1; } }
+    .imgHint { margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.7; text-align: center; }
+
+    /* ===== صفحة الفقرات ===== */
+    .progressWrap { margin-top: 14px; }
+    .progressBar { height: 14px; background: #4b5563; border-radius: var(--radius); overflow: hidden; transition: all 0.4s ease; animation: progressGlow 2s infinite alternate; }
+    @keyframes progressGlow { from { box-shadow: 0 0 5px rgba(99,102,241,0.2); } to { box-shadow: 0 0 15px rgba(99,102,241,0.5); } }
+    .progressFill { height: 100%; width: 0%; background: linear-gradient(135deg, #6366f1, #3b82f6); transition: width 0.4s ease; }
+
+    .progressText { margin-top: 10px; font-size: 15px; color: #9ca3af; }
+
+    .qtext { margin-top: 16px; font-size: 19px; line-height: 2; font-weight: 800; border-radius: var(--radius); padding: 18px; border: 1px solid rgba(255,255,255,0.08); background: rgba(55,65,81,0.9); transition: background 0.3s ease, box-shadow 0.3s ease; animation: textHighlight 1s ease; }
+    @keyframes textHighlight { 0% { background-color: rgba(99,102,241,0.2); } 100% { background-color: rgba(55,65,81,0.9); } }
+
+    /* تلوين الفقرة حسب النوع مع تغييرات */
+    #quizPage[data-type="A"] .qtext { background: linear-gradient(135deg, rgba(165,180,252,0.15), rgba(55,65,81,0.95)); border-color: rgba(79,70,229,0.15); }
+    #quizPage[data-type="B"] .qtext { background: linear-gradient(135deg, rgba(134,239,172,0.15), rgba(55,65,81,0.95)); border-color: rgba(5,150,105,0.15); }
+    #quizPage[data-type="C"] .qtext { background: linear-gradient(135deg, rgba(252,165,165,0.15), rgba(55,65,81,0.95)); border-color: rgba(220,38,38,0.15); }
+    #quizPage[data-type="D"] .qtext { background: linear-gradient(135deg, rgba(253,224,71,0.15), rgba(55,65,81,0.95)); border-color: rgba(234,179,8,0.15); }
+
+    .choices { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; justify-content: center; } /* جعلها في الوسط */
+    label.opt { display: inline-flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; /* دائرية */ cursor: pointer; user-select: none; background: #4b5563; font-weight: 800; transition: all 0.3s ease; width: 80px; height: 80px; justify-content: center; animation: optBounce 0.5s ease; }
+    @keyframes optBounce { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    label.opt.yes { background: #059669; /* لون أخضر لنعم */ }
+    label.opt.no { background: #dc2626; /* لون أحمر للا */ }
+    label.opt:hover { border-color: rgba(99,102,241,0.5); transform: scale(1.05); }
+
+    .error { color: var(--danger); font-weight: 900; margin-top: 14px; display: none; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--radius); padding: 14px 16px; animation: shake 0.5s; }
+    @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+
+    /* ===== النتائج ===== */
+    .reportHeader { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; background: linear-gradient(135deg, #4b5563, var(--card)); margin-bottom: 16px; }
+    .reportHeaderTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .reportTitle { font-weight: 900; font-size: 22px; margin: 0; }
+    .reportMeta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-weight: 900; color: #f3f4f6; }
+    .metaPill { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: #4b5563; white-space: nowrap; }
+    .textInput, .dateInput { width: 300px; max-width: 100%; padding: 14px 16px; border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.15); font-weight: 800; font-size: 16px; background: #4b5563; color: #f3f4f6; outline: none; transition: all 0.3s ease; }
+    .textInput:focus, .dateInput:focus { box-shadow: 0 0 0 4px rgba(99,102,241,0.15); border-color: var(--accent); }
+    .dateInput { direction: ltr; text-align: left; }
+
+    .tableWrap { width: 100%; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); animation: tableFade 1s ease; }
+    @keyframes tableFade { from { opacity: 0; } to { opacity: 1; } }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--card); }
+    th, td { border: 1px solid rgba(255,255,255,0.15); padding: 14px; text-align: center; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; transition: background 0.3s ease; }
+    th { font-size: 16px; background: linear-gradient(135deg, #4b5563, #374151); }
+    th:hover, td:hover { background: #6b7280; }
+
+    th.hD { background: var(--Dcol); color: #000; } /* تغيير إلى أسود */
+    th.hC { background: var(--Ccol); color: #000; }
+    th.hB { background: var(--Bcol); color: #000; }
+    th.hA { background: var(--Acol); color: #000; }
+
+    td.colD { background: color-mix(in srgb, var(--Dcol) 30%, var(--card)); color: #000; } /* تغيير إلى أسود */
+    td.colC { background: color-mix(in srgb, var(--Ccol) 30%, var(--card)); color: #000; }
+    td.colB { background: color-mix(in srgb, var(--Bcol) 30%, var(--card)); color: #000; }
+    td.colA { background: color-mix(in srgb, var(--Acol) 30%, var(--card)); color: #000; }
+
+    td.label { background: #4b5563; font-weight: 900; color: #f3f4f6; white-space: normal; line-height: 1.5; }
+    .cellA { color: var(--Atext); }
+    .cellB { color: var(--Btext); }
+    .cellC { color: var(--Ctext); }
+    .cellD { color: var(--Dtext); }
+
+    .chartWrap { margin-top: 16px; animation: chartSpin 1s ease; }
+    @keyframes chartSpin { from { transform: rotate(-5deg); opacity: 0; } to { transform: rotate(0); opacity: 1; } }
+    #chartCanvas { width: 100%; max-width: 850px; aspect-ratio: 1 / 1; display: block; margin: 0 auto; background: #fff; /* تغيير خلفية المخطط إلى أبيض */ border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); }
+
+    .mathWrap { margin-top: 14px; }
+    .mathTotal { border: 1px solid var(--line); background: linear-gradient(135deg, #4b5563, var(--card)); padding: 18px; border-radius: var(--radius); font-weight: 900; font-size: 18px; direction: ltr; text-align: left; animation: mathExpand 0.8s ease; }
+    @keyframes mathExpand { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .mathGrid { margin-top: 16px; display: grid; gap: 16px; }
+    .mathRow { display: grid; grid-template-columns: 3fr 1fr; gap: 16px; align-items: stretch; transition: transform 0.3s ease; }
+    .mathRow:hover { transform: translateY(-2px); }
+    .mathBox { border: 1px solid var(--line); background: var(--card); padding: 18px; border-radius: var(--radius); font-weight: 800; direction: ltr; text-align: left; font-size: 18px; }
+    .mathLabel { border: 1px solid var(--line); background: #4b5563; padding: 18px; border-radius: var(--radius); font-weight: 900; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 18px; }
+    .mathVal { font-weight: 900; color: var(--accent); }
+
+    .interpWrap { margin-top: 14px; border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); padding: 14px; overflow: hidden; animation: interpZoom 1s ease; }
+    @keyframes interpZoom { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .interpFigure { position: relative; max-width: 1050px; margin: 0 auto; }
+    .interpFigure img { width: 100%; height: auto; display: block; border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+    .ov { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 900; color: #000000; /* تغيير اللون إلى أسود */ pointer-events: none; direction: ltr; font-size: clamp(12px, 1.5vw, 20px); /* خط صغير ليتناسب داخل المربع */ line-height: 1.1; padding: 2px 4px; box-sizing: border-box; overflow: hidden; white-space: nowrap; text-shadow: 0 1px 2px rgba(255,255,255,0.5); /* تعديل الظل ليتناسب مع الأسود */ }
+    .ov.small { font-size: clamp(10px, 1.3vw, 18px); }
+
+    /* قائمة الإجابات الجديدة */
+    .answersList { margin: 16px 0 0; padding: 0 24px 0 0; line-height: 1.9; font-weight: 700; color: #d1d5db; }
+    .answersList li { margin-bottom: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.08); background: #4b5563; transition: background 0.3s ease; animation: listItemSlide 0.5s ease; }
+    @keyframes listItemSlide { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .answersList li:hover { background: #6b7280; }
+
+    /* قسم وصف النمط المهيمن */
+    .dominantStyle { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: #4b5563; animation: dominantFade 1s ease; }
+    @keyframes dominantFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .dominantStyle h3 { font-size: 20px; margin-bottom: 10px; }
+    .dominantStyle ul { list-style-type: disc; padding-right: 20px; }
+
+    footer { text-align: center; padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; animation: footerSlide 1s ease; }
+    @keyframes footerSlide { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    @media (max-width: 900px) { .startGrid { flex-direction: column; } .startImage img { max-height: 380px; } }
+    @media (max-width: 720px) { .wrap { padding: 14px; } header, .card { padding: 16px; border-radius: 6px; } h1 { font-size: 24px; } th, td { padding: 10px 8px; font-size: 14px; white-space: normal; } .mathRow { grid-template-columns: 1fr; } .mathLabel { justify-content: flex-start; } .choices { flex-direction: column; } label.opt { width: auto; height: auto; border-radius: var(--radius); } }
+    @media print { body { background: #fff !important; color: #000 !important; } .noPrint { display: none !important; } .wrap { max-width: none; padding: 0; } .card, header { box-shadow: none; border: 0; border-radius: 0; background: #fff !important; } .tableWrap { border: 1px solid #000 !important; } #chartCanvas { border: 1px solid #000 !important; background: #fff !important; } .interpWrap { border: 1px solid #000 !important; } .reportHeader { border: 0; border-bottom: 1px solid #000; border-radius: 0; background: #fff !important; } .answersList li { background: #fff !important; color: #000 !important; } footer { display: none !important; } .ov { color: #000 !important; } th, td { color: #000 !important; } } 
+/* إضافة الفوتر مع الأيقونة */
+footer {
+  margin-top: 24px;
+  text-align: center;
+  padding: 12px 0;
+  border-top: 2px solid var(--line);
+  animation: footerSlide 1s ease;
+}
+.footer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, #4b5563, #374151);
+  font-weight: 900;
+  font-size: 15px;
+  color: #f3f4f6;
+  white-space: nowrap;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+.footer-badge:hover {
+  background: linear-gradient(135deg, #6b7280, #4b5563);
+  transform: scale(1.05);
+}
+.footer-badge svg {
+  width: 22px; height: 22px;
+}
+@media print {
+  footer { display: none !important; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="row space" style="margin-top:0;">
+        <div>
+          <h1>مقياس هيرمان لأنماط التفكير</h1>
+          <div class="muted">يتم حفظ الإجابات تلقائيًا داخل المتصفح — ويمكنك طباعة التقرير PDF من صفحة النتائج.</div>
+        </div>
+        <div class="row" style="margin-top:0;">
+          <div class="badge">
+            <!-- أيقونة جديدة لعدد الفقرات -->
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="#f3f4f6" stroke-width="2">
+              <path d="M8 2v3"/>
+              <path d="M16 2v3"/>
+              <rect width="16" height="18" x="4" y="4" rx="2"/>
+              <path d="M8 10h8"/>
+              <path d="M8 14h8"/>
+              <path d="M8 18h8"/>
+            </svg>
+            56 فقرة
+          </div>
+        </div>
+      </div>
+    </header>
+    <!-- صفحة البداية -->
+    <section class="card page active" id="startPage">
+      <div class="startGrid">
+        <div class="startBox">
+          <div class="sectionTitle">
+            <span class="icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2a7 7 0 0 0-4 12.7V18a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.3A7 7 0 0 0 12 2Z" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/> <!-- لون أصفر للأيقونة -->
+                <path d="M9.5 22h5" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            توضيح:
+          </div>
+          <p class="startLead">
+            هذا الاستبيان يساعدك على اكتشاف نمط تفكيرك المهيمن. يتكون المقياس من 56 فقرة.
+            أجب بـ "نعم" أو "لا" بناءً على ما يصفك بدقة في معظم الأوقات.
+          </p>
+          <div class="instTitle"><span class="dot"></span> تعليمات هامة</div>
+          <ul class="instList">
+            <li>اقرأ الفقرة بتمعن ثم اختر ما هو موجود فيك وليس ما تسعى لتحقيقه.</li>
+            <li>ليس هناك نمط أفضل من نمط فلا تختر شيء ليس فيك.</li>
+            <li>إذا وجدت أن ٥٠٪ يتطابق معك فاختر نعم.</li>
+          </ul>
+          <div class="row noPrint">
+            <button id="startBtn" type="button">ابدأ الاختبار</button>
+            <button class="secondary" id="continueBtn" type="button" style="display:none;">متابعة من آخر فقرة</button>
+            <button class="secondary" id="resetSavedBtn" type="button">مسح الإجابات المحفوظة</button>
+          </div>
+          <div class="muted" id="startHint" style="margin-top:10px;"></div>
+        </div>
+        <div class="startImage">
+          <!-- ✅ What_z.jpeg -->
+          <div style="width:100%;">
+            <img src="What_z.jpeg.jpeg" alt="صورة توضيحية لأنماط التفكير" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <div class="imgHint" style="display:none;">
+              لم يتم العثور على الصورة. ضع الصورة بجانب الملف باسم <b>What_z.jpeg.jpeg</b>
+            </div>
+            <div class="imgHint"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- صفحة الفقرات -->
+    <section class="card page" id="quizPage">
+      <div class="row space" style="margin-top:0;">
+        <div class="badge" id="typeBadge">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 3h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Z" stroke="#f3f4f6" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          Type A
+        </div>
+        <div class="muted" id="whereAmI">الفقرة 1 من 56</div>
+      </div>
+      <div class="progressWrap">
+        <div class="progressBar"><div class="progressFill" id="progressFill"></div></div>
+        <div class="progressText" id="progressText"></div>
+      </div>
+      <div class="qtext" id="qText"></div>
+      <div class="choices">
+        <label class="opt yes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <path d="M20 6L9 17l-5-5"/>
+          </svg>
+          <input type="radio" name="currentAnswer" value="yes" />
+          نعم
+        </label>
+        <label class="opt no">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+          <input type="radio" name="currentAnswer" value="no" />
+          لا
+        </label>
+      </div>
+      <div class="error" id="err"></div>
+      <div class="row noPrint">
+        <button class="secondary" id="prevBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          السابق
+        </button>
+        <button id="nextBtn" type="button">
+          التالي
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <button class="secondary" id="toResultsBtn" type="button" style="margin-inline-start:auto;">عرض النتائج</button>
+        <button class="secondary" id="backToStartBtn" type="button">العودة للتعليمات</button>
+      </div>
+    </section>
+    <!-- صفحة النتائج -->
+    <section class="card page" id="resultsPage">
+      <div class="row space" style="margin-top:0;">
+        <div class="badge">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 19V5m0 14h16" stroke="#f3f4f6" stroke-width="2" stroke-linecap="round"/>
+            <path d="M7 15l3-4 3 3 4-6" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          النتائج
+        </div>
+        <div class="row noPrint" style="margin-top:0;">
+          <button class="secondary" id="backToQuizBtn" type="button">العودة للفقرات</button>
+          <button class="secondary" id="printBtn" type="button">طباعة / تصدير PDF</button>
+          <button class="secondary" id="resetAllBtn" type="button">مسح الكل</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="reportHeader">
+        <div class="reportHeaderTop">
+          <div>
+            <div class="reportTitle">تقرير مقياس هيرمان للتفكير</div>
+            <div class="muted" style="margin-top:6px;">تظهر بيانات الاسم والتاريخ في أعلى نسخة الطباعة.</div>
+          </div>
+          <div class="reportMeta">
+            <div class="metaPill"><span>الاسم:</span> <b id="outName">—</b></div>
+            <div class="metaPill"><span>التاريخ:</span> <b id="outDate">—</b></div>
+          </div>
+        </div>
+        <div class="row noPrint" style="margin-top:12px;">
+          <input class="textInput" id="personName" type="text" placeholder="اسم الشخص (اختياري)" />
+          <input class="dateInput" id="reportDate" type="date" />
+        </div>
+      </div>
+      <div class="sectionTitle">
+        <span class="icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        ثانياً: النتائج (الجدول ثم المخطط)
+      </div>
+      <div class="tableWrap">
+        <table aria-label="جدول نتائج نعم لكل ربع">
+          <tr>
+            <th class="hD">D</th>
+            <th class="hC">C</th>
+            <th class="hB">B</th>
+            <th class="hA">A</th>
+            <th>الربع</th>
+          </tr>
+          <tr>
+            <td class="colD cellD" id="tblScoreD">0</td>
+            <td class="colC cellC" id="tblScoreC">0</td>
+            <td class="colB cellB" id="tblScoreB">0</td>
+            <td class="colA cellA" id="tblScoreA">0</td>
+            <td class="label">علامة اللقطة</td>
+          </tr>
+          <tr>
+            <td class="cellD" id="tblSymD">3</td>
+            <td class="cellC" id="tblSymC">3</td>
+            <td class="cellB" id="tblSymB">3</td>
+            <td class="cellA" id="tblSymA">3</td>
+            <td class="label">الرمز</td>
+          </tr>
+        </table>
+      </div>
+      <div class="sectionTitle" style="margin-top:16px;">
+        <span class="icon" style="background: rgba(239,68,68,0.15);">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        مخطط اللقطة
+      </div>
+      <div class="chartWrap"><canvas id="chartCanvas"></canvas></div>
+      <div class="divider"></div>
+      <div class="sectionTitle">
+        <span class="icon" style="background: rgba(16,185,129,0.15);">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 19h16" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+            <path d="M7 16V8M12 16V5M17 16v-6" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        ثالثاً: النتائج الحسابية
+      </div>
+      <div class="dominantStyle" id="dominantStyle"></div> <!-- قسم تفسير الهيمنة -->
+      <div class="mathWrap">
+        <div class="mathTotal">
+          TOTAL=A+B+C+D= <span class="mathVal" id="valTOTAL">0</span>
+        </div>
+        <div class="mathGrid">
+          <div class="mathRow">
+            <div class="mathBox">(A+B) × 100% / TOTAL = <span class="mathVal" id="valLeft">0%</span></div>
+            <div class="mathLabel">قوة الفص الأيسر</div>
+          </div>
+          <div class="mathRow">
+            <div class="mathBox">(C+D) × 100% / TOTAL = <span class="mathVal" id="valRight">0%</span></div>
+            <div class="mathLabel">قوة الفص الأيمن</div>
+          </div>
+          <div class="mathRow">
+            <div class="mathBox">(A+D) × 100% / TOTAL = <span class="mathVal" id="valMental">0%</span></div>
+            <div class="mathLabel">قوة النشاط الذهني</div>
+          </div>
+          <div class="mathRow">
+            <div class="mathBox">(C+B) × 100% / TOTAL = <span class="mathVal" id="valMotor">0%</span></div>
+            <div class="mathLabel">قوة النشاط الحركي</div>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sectionTitle">
+        <span class="icon" style="background: rgba(245,158,11,0.2);">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2l2.2 4.7 5.2.7-3.8 3.7.9 5.2L12 14.9 7.5 16.3l.9-5.2L4.6 7.4l5.2-.7L12 2Z" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        رابعاً: التفسير (interp.jpg + تعبئة تلقائية)
+      </div>
+      <div class="interpWrap">
+        <div class="interpFigure">
+          <img src="interp.jpg" alt="مخطط التفسير" />
+          <div class="ov" id="ovCerebral" style="left:41.7289%; top:9.0106%; width:16.8623%; height:6.8905%;"></div>
+          <div class="ov" id="ovLimbic" style="left:41.7289%; top:86.2191%; width:16.8623%; height:6.8905%;"></div>
+          <div class="ov" id="ovLeftMode" style="left:28.2818%; top:47.8799%; width:7.2572%; height:15.5477%;"></div>
+          <div class="ov" id="ovRightMode" style="left:64.7812%; top:47.8799%; width:7.2572%; height:15.5477%;"></div>
+          <div class="ov small" id="ovA" style="left:35.8591%; top:34.8057%; width:6.5101%; height:5.1237%;"></div>
+          <div class="ov small" id="ovD" style="left:57.9509%; top:34.8057%; width:6.5101%; height:5.1237%;"></div>
+          <div class="ov small" id="ovB" style="left:35.8591%; top:63.2509%; width:6.5101%; height:5.1237%;"></div>
+          <div class="ov small" id="ovC" style="left:57.9509%; top:63.2509%; width:6.5101%; height:5.1237%;"></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sectionTitle">
+        <span class="icon" style="background: rgba(59,130,246,0.15);">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 4h16v16H4z" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        إجاباتك المختارة
+      </div>
+      <ul id="answersList" class="answersList"></ul>
+    </section>
+  </div>
+  <footer>
+    <div class="footer-badge noPrint">
+      <!-- أيقونة -->
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2l2.2 4.7 5.2.7-3.8 3.7.9 5.2L12 14.9 7.5 16.3l.9-5.2L4.6 7.4l5.2-.7L12 2Z" stroke="#6366f1" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      د. عبداللطيف النجم
+    </div>
+  </footer>
+<script>
+  const raw = [
+    "1,A,حرصي على الأدلة والحقائق قد يجعلني في نظر الآخرين جاف المشاعر",
+    "2,C,أعمل مع الآخرين عن طيب نفس من أجل هدف مشترك",
+    "3,A,أدرك الأرقام وأعي دلالاتها ولي القدرة على حسابها وتطويعها لما أرغب",
+    "4,C,لدي القدرة على توقع احتياجات الآخرين ومن ثم مراعاتها",
+    "5,D,أدرك الكثير من الأشياء بالحدس والبديهة دون التفكير العميق فيها",
+    "6,B,حذر وحريص وأهتم بالعواقب كثيرًا",
+    "7,C,أجمل اللحظات هي اللحظات التي أسعد فيها الآخرين",
+    "8,D,أتحمس للأهداف وأكرس لها وقتي وجهدي كله",
+    "9,A,أستطيع أن أحدد سبب المشكلة عند حدوثها وأحللها ثم أجد لها الحل المناسب",
+    "10,B,لا يمكن أن أصبر على الفوضى بل أرتب وأنظم كل الأمور والأشياء الخاصة والعامة",
+    "11,C,لدي القدرة على تنمية العلاقات مع الآخرين والمحافظة عليها والتواصل معها",
+    "12,D,المال عندي للإنفاق ويصعب عليّ جمعه",
+    "13,A,لست بخيلًا ولكنني لا أصرف شيئًا من مالي إلا بعد تحليل ودراسة متأنية",
+    "14,D,أكره الروتين وأحب التغيير دائمًا",
+    "15,B,أحافظ على أغراضي وممتلكاتي بطريقة منظمة ومرتبة",
+    "16,D,يقول بعض الناس عني: \"أنت مندفع ولا يمكن توقع أفعالك\"",
+    "17,A,أعتبر نفسي أسير بوضوح إلى هدفي الذي قررته",
+    "18,B,أنفذ الأمور دائمًا خطوة بخطوة وأتمتع بالدقة في عملي",
+    "19,C,أعتبر أن علاقتي الطيبة مع الآخرين هي أعز ما أملك",
+    "20,B,أميل للفعل أكثر من ميلي للتأمل والتفكير والتنظير",
+    "21,C,مستعد للخدمة وتقديم نفسي للآخرين متى احتاجوا إلى ذلك",
+    "22,A,أجد نفسي أفكر وأستنتج بعيدًا عن العاطفة والمشاعر",
+    "23,B,الآخرون يعتمدون ويثقون في إنجازي وإخلاصي",
+    "24,C,أحب التحدث مع الآخرين عن مشاعري وقصصي",
+    "25,D,تستهويني الأفكار غير الاعتيادية والتي يسميها الآخرون \"أفكار مجنونة\"",
+    "26,A,لدي قدرة عالية على تحليل الأحداث واستنتاج آثارها المنطقية",
+    "27,B,لدي القدرة على مواصلة العمل حتى إنجازه",
+    "28,C,أجيد بث الحماس في همم الآخرين",
+    "29,A,أمتلك معرفة مميزة بالمواضيع العلمية والتقنية",
+    "30,C,أعتبر نفسي عطوفًا ولطيفًا وآنس بالآخرين وأساعدهم متى احتاجوا",
+    "31,D,أحب العمل في أكثر من شيء في وقت واحد",
+    "32,C,أراقب وجوه الآخرين لا إراديًا عندما يتحدثون إليّ",
+    "33,D,كثيرًا ما تراودني الأفكار الجديدة",
+    "34,B,لا أحب أن يقاطع أحد نمطي الروتيني",
+    "35,B,أشعر بارتياح أثناء أدائي لأعمال التصنيف والترتيب والتنظيم",
+    "36,D,أهتم عادة بالصورة العامة ولا أدقق في التفاصيل",
+    "37,A,أعتقد أن العمل أهم بكثير من المشاعر الإنسانية",
+    "38,A,يفضل الآخرون أن أتولى زمام القيادة",
+    "39,B,أدون التزاماتي الاجتماعية في مفكرتي الخاصة وأحرص على القيام بها",
+    "40,D,أتمتع بروح الدعابة التي قد توقعني في مشاكل",
+    "41,D,أميل في حكمي على الأشياء على حدسي وتوقعاتي أكثر من ميلي إلى الدقة والتحليل",
+    "42,B,أُفَضِّل تعليمات محددة على أن يُترك الأمر بلا تعليمات محددة وواضحة",
+    "43,C,يصفني الناس بأنني عاطفي",
+    "44,B,يصفني الناس بأنني حريص أو حذر أو منضبط",
+    "45,D,يصفني الناس بأنني مغامر",
+    "46,A,يصفني الناس بأنني حازم أو عقلاني",
+    "47,B,أحب معرفة التفاصيل وخطوات أي عمل سأقوم به",
+    "48,D,لا أحب الأنظمة والقوانين وأشعر بأنها تقيدني",
+    "49,C,أحب الشعر أو القصص أو التواصل مع الآخرين",
+    "50,A,أشعر بأنه يجب أن تنفذ القوانين والعقوبات بحزم وبدون عاطفة أو مجاملات",
+    "51,A,لا أحب الأشياء المحتملة أو التي لا يمكن توقع نتائجها (غير المضمونة)",
+    "52,C,أحب مساعدة الآخرين وإعطائهم من وقتي ومالي وجهدي",
+    "53,B,أحب التخطيط المفصل لأي عمل سأقوم به",
+    "54,D,عند شرائي لجهاز جديد أحاول تشغيله بنفسي دون اللجوء إلى كتيب التشغيل",
+    "55,C,أحب الاستماع لمشاكل الآخرين ومساعدتهم",
+    "56,A,لدي القدرة في التعامل مع الأرقام أو الحسابات"
+  ];
+
+  const questions = raw.map(line => {
+    const c1 = line.indexOf(",");
+    const c2 = line.indexOf(",", c1 + 1);
+    return { no: Number(line.slice(0, c1)), type: line.slice(c1 + 1, c2).trim().toUpperCase(), text: line.slice(c2 + 1).trim() };
+  });
+
+  const STORAGE_KEY = "herrmann_answers_v3_ui";
+
+  function loadAnswers(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } }
+  function saveAnswers(obj){ localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); }
+  function clearAnswers(){ localStorage.removeItem(STORAGE_KEY); }
+
+  const startPage = document.getElementById("startPage");
+  const quizPage = document.getElementById("quizPage");
+  const resultsPage = document.getElementById("resultsPage");
+
+  const startBtn = document.getElementById("startBtn");
+  const continueBtn = document.getElementById("continueBtn");
+  const resetSavedBtn = document.getElementById("resetSavedBtn");
+  const startHint = document.getElementById("startHint");
+
+  const typeBadge = document.getElementById("typeBadge");
+  const whereAmI = document.getElementById("whereAmI");
+  const progressFill = document.getElementById("progressFill");
+  const progressText = document.getElementById("progressText");
+  const qText = document.getElementById("qText");
+  const err = document.getElementById("err");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const toResultsBtn = document.getElementById("toResultsBtn");
+  const backToStartBtn = document.getElementById("backToStartBtn");
+
+  const backToQuizBtn = document.getElementById("backToQuizBtn");
+  const printBtn = document.getElementById("printBtn");
+  const resetAllBtn = document.getElementById("resetAllBtn");
+
+  const personName = document.getElementById("personName");
+  const reportDate = document.getElementById("reportDate");
+  const outName = document.getElementById("outName");
+  const outDate = document.getElementById("outDate");
+
+  const tblScoreA = document.getElementById("tblScoreA");
+  const tblScoreB = document.getElementById("tblScoreB");
+  const tblScoreC = document.getElementById("tblScoreC");
+  const tblScoreD = document.getElementById("tblScoreD");
+  const tblSymA = document.getElementById("tblSymA");
+  const tblSymB = document.getElementById("tblSymB");
+  const tblSymC = document.getElementById("tblSymC");
+  const tblSymD = document.getElementById("tblSymD");
+
+  const valTOTAL = document.getElementById("valTOTAL");
+  const valLeft = document.getElementById("valLeft");
+  const valRight = document.getElementById("valRight");
+  const valMental = document.getElementById("valMental");
+  const valMotor = document.getElementById("valMotor");
+
+  const canvas = document.getElementById("chartCanvas");
+
+  const ovCerebral = document.getElementById("ovCerebral");
+  const ovLimbic = document.getElementById("ovLimbic");
+  const ovLeftMode = document.getElementById("ovLeftMode");
+  const ovRightMode= document.getElementById("ovRightMode");
+  const ovA = document.getElementById("ovA");
+  const ovB = document.getElementById("ovB");
+  const ovC = document.getElementById("ovC");
+  const ovD = document.getElementById("ovD");
+
+  const radios = () => Array.from(document.querySelectorAll('input[name="currentAnswer"]'));
+
+  let idx = 0;
+
+  function showPage(el){
+    [startPage, quizPage, resultsPage].forEach(p => p.classList.remove("active"));
+    el.classList.add("active");
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function clearError(){ err.style.display="none"; err.textContent=""; }
+  function showError(msg){ err.style.display="block"; err.textContent=msg; }
+
+  function setCurrentAnswerUI(value){ radios().forEach(r => r.checked = (r.value === value)); }
+  function getCurrentAnswerUI(){
+    const c = document.querySelector('input[name="currentAnswer"]:checked');
+    return c ? c.value : null;
+  }
+
+  function updateStartButtons(){
+    const answered = Object.keys(loadAnswers()).length;
+    if (answered > 0 && answered < questions.length){
+      continueBtn.style.display = "";
+      startHint.textContent = `لديك إجابات محفوظة (${answered}/${questions.length}). يمكنك المتابعة أو مسح الإجابات.`;
+    } else if (answered === questions.length){
+      continueBtn.style.display = "";
+      startHint.textContent = `يبدو أنك أكملت الاختبار سابقًا. يمكنك المتابعة لمراجعة النتائج أو مسح الإجابات.`;
+    } else {
+      continueBtn.style.display = "none";
+      startHint.textContent = "";
+    }
+  }
+
+  function updateProgress(){
+    const answers = loadAnswers();
+    const answered = Object.keys(answers).length;
+    const total = questions.length;
+    const percent = Math.round((answered/total)*100);
+
+    progressFill.style.width = percent + "%";
+    progressText.textContent = `التقدم: ${answered}/${total} (${percent}%)`;
+    whereAmI.textContent = `الفقرة ${idx+1} من ${total}`;
+  }
+
+  function typeColor(type){
+    const css = getComputedStyle(document.documentElement);
+    if (type === "A") return css.getPropertyValue("--Atext").trim() || "#4f46e5";
+    if (type === "B") return css.getPropertyValue("--Btext").trim() || "#059669";
+    if (type === "C") return css.getPropertyValue("--Ctext").trim() || "#dc2626";
+    return css.getPropertyValue("--Dtext").trim() || "#3b82f6";
+  }
+
+  function renderParagraph(){
+    clearError();
+    const q = questions[idx];
+    quizPage.dataset.type = q.type;
+    const tcol = typeColor(q.type);
+    typeBadge.style.borderColor = tcol + "44";
+    typeBadge.style.background = "linear-gradient(180deg, #4b5563, " + tcol + "15)";
+    typeBadge.style.color = "#f3f4f6";
+    typeBadge.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2Z" stroke="${tcol}" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      Type ${q.type}
+    `;
+    qText.textContent = q.text;
+    const answers = loadAnswers();
+    setCurrentAnswerUI(answers[`q${q.no}`] || null);
+    prevBtn.disabled = (idx === 0);
+    nextBtn.textContent = (idx === questions.length - 1) ? "إنهاء" : "التالي";
+    updateProgress();
+  }
+
+  function persistCurrentAnswer(){
+    const q = questions[idx];
+    const v = getCurrentAnswerUI();
+    const answers = loadAnswers();
+    if (v === null) delete answers[`q${q.no}`];
+    else answers[`q${q.no}`] = v;
+    saveAnswers(answers);
+    updateProgress();
+  }
+
+  radios().forEach(r => r.addEventListener("change", () => {
+    persistCurrentAnswer();
+    clearError();
+    if (idx < questions.length - 1) {
+      idx++;
+      renderParagraph();
+    } else {
+      showPage(resultsPage);
+      updateResults();
+    }
+  }));
+
+  function pct(num, total){ return !total ? 0 : (num*100)/total; }
+
+  function computeCounts(){
+    const answers = loadAnswers();
+    const counts = {A:0,B:0,C:0,D:0};
+    for (const q of questions){
+      if (answers[`q${q.no}`] === "yes") counts[q.type]++;
+    }
+    return counts;
+  }
+
+  function symbolFromScore(score){
+    if (score <= 4) return "3";
+    if (score <= 8) return "2";
+    if (score <= 12) return "1";
+    return "+1";
+  }
+
+  function buildDotRadii(r1, r2, r3, r4){
+    const radii = [];
+    const bands = [
+      {from: 0, to: r1, n: 4},
+      {from: r1, to: r2, n: 4},
+      {from: r2, to: r3, n: 4},
+      {from: r3, to: r4, n: 2},
+    ];
+    for (const b of bands){
+      for (let i=1;i<=b.n;i++){
+        const t = i/(b.n+1);
+        radii.push(b.from + (b.to - b.from)*t);
+      }
+    }
+    return radii;
+  }
+
+  function drawTargetChart(counts){
+    const dpr = window.devicePixelRatio || 1;
+    const parentW = (canvas.parentElement ? canvas.parentElement.clientWidth : 760);
+    const cssSize = Math.min(760, Math.max(320, Math.floor(parentW)));
+    canvas.style.width = cssSize + "px";
+    canvas.style.height = cssSize + "px";
+    canvas.width = Math.floor(cssSize * dpr);
+    canvas.height = Math.floor(cssSize * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssSize,cssSize);
+    const cx = cssSize/2, cy = cssSize/2;
+    const r4 = cssSize*0.40, r3 = r4*0.75, r2 = r4*0.50, r1 = r4*0.25;
+    const css = getComputedStyle(document.documentElement);
+    const lineColor = css.getPropertyValue("--chartLine").trim() || "#6366f1";
+    const alpha = Number(css.getPropertyValue("--chartLineAlpha").trim() || "0.7");
+    const colA = css.getPropertyValue("--Atext").trim() || "#4f46e5";
+    const colB = css.getPropertyValue("--Btext").trim() || "#059669";
+    const colC = css.getPropertyValue("--Ctext").trim() || "#dc2626";
+    const colD = css.getPropertyValue("--Dtext").trim() || "#3b82f6";
+    function circle(r, dashed=false){
+      ctx.beginPath();
+      ctx.setLineDash(dashed ? [3,4] : []);
+      ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = lineColor;
+      ctx.globalAlpha = alpha;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    circle(r4, true);
+    circle(r3);
+    circle(r2);
+    circle(r1);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = lineColor;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.moveTo(cx, cy-r4); ctx.lineTo(cx, cy+r4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-r4, cy); ctx.lineTo(cx+r4, cy); ctx.stroke();
+    ctx.globalAlpha = 1;
+    const dotR = buildDotRadii(r1,r2,r3,r4);
+    const angles = { A:-135, D:-45, C:45, B:135 };
+    const toRad = (deg)=>deg*Math.PI/180;
+    for (const t of ["A","B","C","D"]){
+      const ang = toRad(angles[t]);
+      for (let i=0;i<dotR.length;i++){
+        const rr = dotR[i];
+        const x = cx + rr*Math.cos(ang);
+        const y = cy + rr*Math.sin(ang);
+        ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2);
+        ctx.fillStyle="#000"; ctx.fill(); // تغيير إلى أسود
+      }
+    }
+    /* تصغير حجم خط الحروف + تلوينها */
+    ctx.font = `900 ${Math.round(cssSize*0.045)}px system-ui, -apple-system, Segoe UI, Arial`;
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle = colA; ctx.fillText("A", cx - r4 - 24, cy - r4 + 18);
+    ctx.fillStyle = colD; ctx.fillText("D", cx + r4 + 24, cy - r4 + 18);
+    ctx.fillStyle = colB; ctx.fillText("B", cx - r4 - 24, cy + r4 - 18);
+    ctx.fillStyle = colC; ctx.fillText("C", cx + r4 + 24, cy + r4 - 18);
+    function pointFor(type, score){
+      const ang = toRad(angles[type]);
+      const val = Math.max(0, Math.min(14, score));
+      const rr = (val === 0) ? 0 : dotR[val-1];
+      return { x: cx + rr*Math.cos(ang), y: cy + rr*Math.sin(ang), rr, ang, val };
+    }
+    const pA = pointFor("A", counts.A);
+    const pD = pointFor("D", counts.D);
+    const pC = pointFor("C", counts.C);
+    const pB = pointFor("B", counts.B);
+    /* لون واحد للتوصيل (أحمر) */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pA.x, pA.y);
+    ctx.lineTo(pD.x, pD.y);
+    ctx.lineTo(pC.x, pC.y);
+    ctx.lineTo(pB.x, pB.y);
+    ctx.closePath();
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+    ctx.font="900 14px system-ui, -apple-system, Segoe UI, Arial";
+    function drawMarker(p){
+      ctx.beginPath(); ctx.arc(p.x,p.y,9,0,Math.PI*2);
+      ctx.fillStyle="#fff"; ctx.fill(); // خلفية بيضاء
+      ctx.lineWidth=2; ctx.strokeStyle="#000"; ctx.stroke(); // حدود سوداء
+      ctx.beginPath(); ctx.arc(p.x,p.y,5,0,Math.PI*2);
+      ctx.fillStyle="#000"; ctx.fill(); // داخل أسود
+      const tx = cx + (p.rr+20)*Math.cos(p.ang);
+      const ty = cy + (p.rr+20)*Math.sin(p.ang);
+      ctx.fillStyle="#000";
+      ctx.fillText(String(p.val), tx, ty);
+    }
+    drawMarker(pA); drawMarker(pB); drawMarker(pC); drawMarker(pD);
+  }
+
+  function formatDateISOToArabic(iso){
+    if (!iso) return "—";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return iso;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function setToday(){
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth()+1).padStart(2,"0");
+    const d = String(now.getDate()).padStart(2,"0");
+    reportDate.value = `${y}-${m}-${d}`;
+  }
+
+  function updateHeader(){
+    const name = (personName.value || "").trim();
+    outName.textContent = name ? name : "—";
+    outDate.textContent = formatDateISOToArabic(reportDate.value);
+  }
+
+  function getDominantType(counts) {
+    const types = [
+      { type: 'A', score: counts.A, name: 'تحليلي', desc: ['مواصفات التحليلي: يعتمد على الحقائق، يحلل المشكلات، يفكر منطقياً.'] },
+      { type: 'B', score: counts.B, name: 'تنفيذي', desc: ['مواصفات التنفيذي: ينظم الأمور، يتبع الخطط، يركز على التفاصيل.'] },
+      { type: 'C', score: counts.C, name: 'مشاعري', desc: ['مواصفات المشاعري: يهتم بالعلاقات، عاطفي، يساعد الآخرين.'] },
+      { type: 'D', score: counts.D, name: 'ابداعي', desc: ['مواصفات الإبداعي: يفكر خارج الصندوق، يحب التغيير، مبدع.'] }
+    ];
+    types.sort((a, b) => b.score - a.score);
+    return types[0];
+  }
+
+  function updateResults(){
+    updateHeader();
+    const counts = computeCounts();
+    const A = counts.A, B = counts.B, C = counts.C, D = counts.D;
+    tblScoreA.textContent = String(A);
+    tblScoreB.textContent = String(B);
+    tblScoreC.textContent = String(C);
+    tblScoreD.textContent = String(D);
+    tblSymA.textContent = symbolFromScore(A);
+    tblSymB.textContent = symbolFromScore(B);
+    tblSymC.textContent = symbolFromScore(C);
+    tblSymD.textContent = symbolFromScore(D);
+    const TOTAL = A+B+C+D;
+    const left = A+B;
+    const right = C+D;
+    const mental = A+D;
+    const motor = C+B;
+    valTOTAL.textContent = String(TOTAL);
+    valLeft.textContent = pct(left, TOTAL).toFixed(2) + "%";
+    valRight.textContent = pct(right, TOTAL).toFixed(2) + "%";
+    valMental.textContent = pct(mental, TOTAL).toFixed(2) + "%";
+    valMotor.textContent = pct(motor, TOTAL).toFixed(2) + "%";
+    ovA.textContent = `A:${A}`;
+    ovB.textContent = `B:${B}`;
+    ovC.textContent = `C:${C}`;
+    ovD.textContent = `D:${D}`;
+    ovLeftMode.textContent = pct(left, TOTAL).toFixed(2) + "%";
+    ovRightMode.textContent = pct(right, TOTAL).toFixed(2) + "%";
+    ovCerebral.textContent = pct(mental, TOTAL).toFixed(2) + "%";
+    ovLimbic.textContent = pct(motor, TOTAL).toFixed(2) + "%";
+    drawTargetChart(counts);
+    // عرض وصف النمط المهيمن مع أيقونة
+    const dominant = getDominantType(counts);
+    const dominantDiv = document.getElementById('dominantStyle');
+    dominantDiv.innerHTML = `
+      <div class="sectionTitle">
+        <span class="icon">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2l2.2 4.7 5.2.7-3.8 3.7.9 5.2L12 14.9 7.5 16.3l.9-5.2L4.6 7.4l5.2-.7L12 2Z" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        الهيمنة في التحليل: نمط التفكير المهيمن: ${dominant.name}
+      </div>
+      <ul>
+        ${dominant.desc.map(item => `<li>${item}</li>`).join('')}
+      </ul>
+    `;
+    // عرض الإجابات
+    const answers = loadAnswers();
+    const answersList = document.getElementById('answersList');
+    answersList.innerHTML = '';
+    questions.forEach(q => {
+      const li = document.createElement('li');
+      const ans = answers[`q${q.no}`] || 'غير مجاب';
+      li.textContent = `الفقرة ${q.no}: ${q.text} - إجابة: ${ans.toUpperCase()}`;
+      answersList.appendChild(li);
+    });
+  }
+
+  function goNext(){
+    persistCurrentAnswer();
+    const v = getCurrentAnswerUI();
+    if (v === null){
+      showError("فضلاً اختر نعم أو لا قبل الانتقال للفقرة التالية.");
+      return;
+    }
+    if (idx < questions.length - 1){
+      idx++;
+      renderParagraph();
+    } else {
+      showPage(resultsPage);
+      updateResults();
+    }
+  }
+  function goPrev(){
+    persistCurrentAnswer();
+    if (idx > 0){
+      idx--;
+      renderParagraph();
+    }
+  }
+
+  startBtn.addEventListener("click", () => {
+    idx = 0;
+    renderParagraph();
+    showPage(quizPage);
+  });
+
+  continueBtn.addEventListener("click", () => {
+    const answers = loadAnswers();
+    let nextIndex = 0;
+    for (let i=0;i<questions.length;i++){
+      const q = questions[i];
+      if (!answers[`q${q.no}`]) { nextIndex = i; break; }
+      nextIndex = i;
+    }
+    idx = nextIndex;
+    renderParagraph();
+    showPage(quizPage);
+  });
+
+  resetSavedBtn.addEventListener("click", () => {
+    clearAnswers();
+    updateStartButtons();
+    alert("تم مسح الإجابات المحفوظة.");
+  });
+
+  prevBtn.addEventListener("click", goPrev);
+  nextBtn.addEventListener("click", goNext);
+
+  toResultsBtn.addEventListener("click", () => {
+    showPage(resultsPage);
+    updateResults();
+  });
+
+  backToStartBtn.addEventListener("click", () => {
+    persistCurrentAnswer();
+    updateStartButtons();
+    showPage(startPage);
+  });
+
+  backToQuizBtn.addEventListener("click", () => {
+    showPage(quizPage);
+    renderParagraph();
+  });
+
+  resetAllBtn.addEventListener("click", () => {
+    clearAnswers();
+    idx = 0;
+    radios().forEach(r => r.checked=false);
+    updateStartButtons();
+    showPage(startPage);
+  });
+
+  printBtn.addEventListener("click", () => {
+    updateResults();
+    requestAnimationFrame(() => window.print());
+  });
+
+  personName.addEventListener("input", updateResults);
+  reportDate.addEventListener("change", updateResults);
+
+  document.addEventListener("keydown", (e) => {
+    if (!quizPage.classList.contains("active")) return;
+    if (e.key === "ArrowLeft") goPrev();
+    if (e.key === "ArrowRight" || e.key === "Enter") goNext();
+  });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (resultsPage.classList.contains("active")) updateResults();
+    }, 120);
+  });
+
+  setToday();
+  updateStartButtons();
+</script>
+</body>
+</html>
