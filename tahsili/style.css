@@ -62,3 +62,71 @@ th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: right; 
 .tabs button { background: #4b5563; }
 .tabs button.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 @media print { .noPrint { display: none !important; } body { background: #fff; color: #000; } header, .card { box-shadow: none; background: #fff; border: 1px solid #ccc; } }
+
+/* ---------- الصفحة الرئيسية ---------- */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.modes .card { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.modes .card button { margin-top: auto; }
+@media (max-width: 760px) { .modes { grid-template-columns: 1fr; } }
+#continueBtn { margin-top: 16px; }
+
+/* ---------- شاشة اختبار المحاكاة (ألوان فاتحة) ---------- */
+body:has(#examPage:not(.hidden)) { background: #e4eaee; }
+body:has(#examPage:not(.hidden)) > .wrap { max-width: 1280px; padding: 0; }
+body:has(#examPage:not(.hidden)) header { display: none; }
+.exam { color: #1f2937; font-size: 15px; min-height: 100vh; }
+.exBar { background: #2c8a80; color: #fff; font-weight: 900; padding: 10px 20px; font-size: 18px; }
+.exGrid { display: grid; grid-template-columns: 1fr 300px; gap: 14px; padding: 14px; }
+.exMain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.exTop { background: #dbe8f7; border: 1px solid #b9cde4; padding: 10px 16px; font-weight: 700; }
+.exCard { background: #fff; border: 1px solid #cfd8df; display: flex; flex-direction: column; min-height: 420px; }
+.exHead { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; border-bottom: 1px solid #e5e7eb; font-weight: 700; }
+.exFont { display: flex; gap: 6px; direction: ltr; }
+.exFont button { background: #2c8a80; padding: 6px 16px; border-radius: 2px; font-size: 14px; }
+.exBody { padding: 20px 24px; flex: 1; font-size: 20px; }
+.exQ { font-weight: 700; white-space: pre-wrap; margin-bottom: 18px; line-height: 1.9; }
+.exOpts { display: grid; gap: 14px; padding-right: 12px; }
+.exOpt { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 10px; border-radius: 4px; }
+.exOpt:hover { background: #f1f5f9; }
+.exOpt input { width: 18px; height: 18px; accent-color: #2c8a80; }
+.exLetter { font-weight: 900; color: #2c8a80; }
+.exFoot { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid #e5e7eb; flex-wrap: wrap; }
+.exBtn { border-radius: 2px; padding: 10px 22px; font-weight: 700; }
+.exBtn.teal { background: #2c8a80; } .exBtn.orange { background: #f08a24; }
+.exBtn.blue { background: #3d6fc4; } .exBtn.red { background: #d9534f; }
+.exBtn.blue.on { background: #7c3aed; }
+.exSide { display: flex; flex-direction: column; gap: 10px; }
+.exTime { background: #fff; border: 1px solid #cfd8df; text-align: center; padding: 10px; font-weight: 900; }
+.exClock { font-size: 30px; color: #1e3a8a; letter-spacing: 2px; }
+.exClock.low { color: #dc2626; }
+.exPanel { background: #dbe8f7; border: 1px solid #b9cde4; padding: 12px; font-weight: 700; display: grid; gap: 6px; }
+.exStats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; font-size: 14px; }
+.exStats .sq { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; margin-left: 6px; color: #fff; font-weight: 900; }
+.sq.green, .num.green { background: #2c8a80; color: #fff; }
+.sq.orange { background: #f08a24; }
+.sq.blue, .num.blue { background: #3d6fc4; color: #fff; }
+.sq.white, .num.white { background: #fff; color: #1f2937 !important; border: 1px solid #9ca3af; }
+.sq.purple { background: #7c3aed; }
+.exNums { grid-template-columns: repeat(7, 1fr); gap: 6px; max-height: 260px; overflow: auto; }
+.num { padding: 0; height: 30px; border-radius: 2px; font-size: 13px; font-weight: 700; position: relative; }
+.num.cur { outline: 3px solid #f08a24; outline-offset: -1px; }
+.num.marked::after { content: "⚑"; position: absolute; top: -6px; left: -3px; font-size: 12px; color: #7c3aed; }
+.exActions { grid-template-columns: 1fr 1fr; }
+.exHelpBox { position: fixed; inset: 0; margin: auto; width: min(520px, 92vw); height: fit-content; background: #fff; color: #1f2937; padding: 20px 24px; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.35); z-index: 10; }
+.exHelpBox ul { margin: 10px 20px 16px 0; }
+@media (max-width: 860px) { .exGrid { grid-template-columns: 1fr; } }
+
+/* ---------- صفحة الموجه ---------- */
+h3 { font-size: 17px; font-weight: 900; margin: 18px 0 8px; }
+.skillList { margin-right: 20px; }
+.loginCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.loginCard { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 2px; break-inside: avoid; }
+@media print {
+  .tabs, .notice { display: none !important; }
+  .report, .loginCards, .loginCard { color: #000; }
+  .loginCard { border-color: #000; }
+  .bar .track { border: 1px solid #999; background: #eee !important; }
+  .lv-strong { color: #15803d !important; } .lv-mid { color: #a16207 !important; } .lv-weak { color: #b91c1c !important; }
+  .muted { color: #444 !important; }
+  td, th { border-color: #bbb; }
+}

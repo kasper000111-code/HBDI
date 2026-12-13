@@ -11,7 +11,7 @@
 <div class="wrap">
   <header>
     <h1>إدارة أسئلة التحصيلي</h1>
-    <p class="muted center"><a href="index.html" style="color:var(--muted)">العودة لصفحة الطلاب</a></p>
+    <p class="muted center"><a href="index.html" style="color:var(--muted)">صفحة الطلاب</a> · <a href="counselor.html" style="color:var(--muted)">دخول الموجه</a></p>
   </header>
 
   <div id="notConfigured" class="notice hidden">
@@ -42,7 +42,7 @@
     <!-- إكسل -->
     <div class="card tab" id="excelTab">
       <h2>رفع ملف إكسل</h2>
-      <p class="muted">الأعمدة: المادة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر. <a href="questions-template.xlsx" download style="color:#a5b4fc">حمّل القالب</a></p>
+      <p class="muted">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر. <a href="questions-template.xlsx" download style="color:#a5b4fc">حمّل القالب</a></p>
       <label class="field"><span>الملف (xlsx أو csv)</span><input type="file" id="excelFile" accept=".xlsx,.xls,.csv"/></label>
       <div id="excelSummary" style="margin-top:12px"></div>
       <div style="overflow:auto;max-height:420px;margin-top:12px"><table id="excelPreview"></table></div>
@@ -55,6 +55,10 @@
       <h2>كتابة سؤال</h2>
       <form id="manualForm">
         <label class="field"><span>المادة</span><select name="subject" class="subjSel" required></select></label>
+        <div class="grid2">
+          <label class="field"><span>التصنيف</span><input type="text" name="category" list="catList" placeholder="مثل: جبر"/></label>
+          <label class="field"><span>المهارة</span><input type="text" name="skill" list="skillList" placeholder="مثل: حل المعادلات"/></label>
+        </div>
         <label class="field"><span>نص السؤال</span><textarea name="text" required></textarea></label>
         <div class="grid2">
           <label class="field"><span>الخيار أ</span><input type="text" name="option_a" required/></label>
@@ -76,6 +80,10 @@
       <p class="muted">ارفع صورة السؤال (مع خياراته). تظهر الصورة للطالب كما هي ويختار أ أو ب أو ج أو د. كتابة نص الخيارات اختيارية.</p>
       <form id="imageForm">
         <label class="field"><span>المادة</span><select name="subject" class="subjSel" required></select></label>
+        <div class="grid2">
+          <label class="field"><span>التصنيف</span><input type="text" name="category" list="catList" placeholder="مثل: جبر"/></label>
+          <label class="field"><span>المهارة</span><input type="text" name="skill" list="skillList" placeholder="مثل: حل المعادلات"/></label>
+        </div>
         <label class="field"><span>صورة السؤال</span><input type="file" name="image" accept="image/*" required/></label>
         <img id="imgPreview" class="qimg hidden" alt="معاينة"/>
         <label class="field"><span>الإجابة الصحيحة</span><select name="correct" class="ansSel" required></select></label>
@@ -108,6 +116,7 @@
   </section>
 </div>
 
+<datalist id="catList"></datalist><datalist id="skillList"></datalist>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
@@ -157,6 +166,8 @@
   // ---------- الإكسل ----------
   const HEADER_MAP = {
     subject: ["المادة", "مادة", "subject"],
+    category: ["التصنيف", "تصنيف", "الوحدة", "category"],
+    skill: ["المهارة", "مهارة", "skill"],
     text: ["السؤال", "نص السؤال", "سؤال", "question", "text"],
     option_a: ["أ", "ا", "الخيار أ", "a", "option_a"],
     option_b: ["ب", "الخيار ب", "b", "option_b"],
@@ -186,7 +197,7 @@
       ["a", "b", "c", "d"].forEach(l => { if (!q["option_" + l]) errors.push("الخيار " + T.LETTERS[l] + " فارغ"); });
       return {
         line: i + 2, errors,
-        q: { subject, text: q.text || null, option_a: q.option_a || null, option_b: q.option_b || null,
+        q: { subject, category: q.category || null, skill: q.skill || null, text: q.text || null, option_a: q.option_a || null, option_b: q.option_b || null,
              option_c: q.option_c || null, option_d: q.option_d || null, correct,
              explanation: q.explanation || null, source: q.source || null }
       };
@@ -204,9 +215,9 @@
     parsed = parseRows(XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false }));
     const good = parsed.filter(r => !r.errors.length);
     $("excelSummary").innerHTML = `عدد الصفوف: <b>${parsed.length}</b> · صالحة: <b style="color:#86efac">${good.length}</b> · بها أخطاء: <b style="color:#fca5a5">${parsed.length - good.length}</b>`;
-    $("excelPreview").innerHTML = `<tr><th>الصف</th><th>المادة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>` +
+    $("excelPreview").innerHTML = `<tr><th>الصف</th><th>المادة</th><th>التصنيف</th><th>المهارة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>` +
       parsed.map(r => `<tr style="${r.errors.length ? "background:rgba(239,68,68,.12)" : ""}">
-        <td>${r.line}</td><td>${esc(T.SUBJECTS[r.q.subject] || "?")}</td><td>${esc(r.q.text)}</td>
+        <td>${r.line}</td><td>${esc(T.SUBJECTS[r.q.subject] || "?")}</td><td>${esc(r.q.category)}</td><td>${esc(r.q.skill)}</td><td>${esc(r.q.text)}</td>
         <td>${esc(r.q.option_a)}</td><td>${esc(r.q.option_b)}</td><td>${esc(r.q.option_c)}</td><td>${esc(r.q.option_d)}</td>
         <td>${esc(T.LETTERS[r.q.correct] || "?")}</td><td class="error" style="margin:0">${esc(r.errors.join("، "))}</td></tr>`).join("");
     $("excelSaveBtn").disabled = !db || !good.length;
@@ -269,8 +280,8 @@
     const { data, error, count } = await query;
     if (error) { $("listCount").textContent = error.message; return; }
     $("listCount").textContent = `العدد: ${count}` + (count > 200 ? " (يظهر آخر 200)" : "");
-    $("listTable").innerHTML = `<tr><th>#</th><th>المادة</th><th>السؤال</th><th>الإجابة</th><th>المصدر</th><th></th></tr>` +
-      data.map(q => `<tr><td>${q.id}</td><td>${esc(T.SUBJECTS[q.subject])}</td>
+    $("listTable").innerHTML = `<tr><th>#</th><th>المادة</th><th>التصنيف / المهارة</th><th>السؤال</th><th>الإجابة</th><th>المصدر</th><th></th></tr>` +
+      data.map(q => `<tr><td>${q.id}</td><td>${esc(T.SUBJECTS[q.subject])}</td><td>${esc(q.category || "")}${q.skill ? " / " + esc(q.skill) : ""}</td>
         <td>${q.image_url ? `<a href="${esc(q.image_url)}" target="_blank" style="color:#a5b4fc">[صورة]</a> ` : ""}${esc(q.text || "")}</td>
         <td>${T.LETTERS[q.correct]}</td><td>${esc(q.source || "")}</td>
         <td><button class="danger" data-del="${q.id}" type="button" style="padding:6px 12px">حذف</button></td></tr>`).join("");
@@ -282,6 +293,13 @@
   }
   $("refreshBtn").onclick = loadList;
   $("listSubject").onchange = loadList;
+
+  // اقتراحات التصنيف والمهارة من الأسئلة الموجودة
+  T.loadQuestions().then(({ questions }) => {
+    const uniq = k => [...new Set(questions.map(q => (q[k] || "").trim()).filter(Boolean))].sort();
+    $("catList").innerHTML = uniq("category").map(v => `<option value="${esc(v)}">`).join("");
+    $("skillList").innerHTML = uniq("skill").map(v => `<option value="${esc(v)}">`).join("");
+  }).catch(() => {});
 
   refreshAuth();
 })();
