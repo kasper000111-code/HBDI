@@ -34,6 +34,7 @@
 4. (مستحسن) من **Authentication → Sign In / Providers** أوقف **Allow new users to sign up**.
 5. من **Project Settings → API** انسخ **Project URL** و **anon public key** والصقهما في `config.js`.
    هذا المفتاح مصمم ليكون عامًا؛ الحماية تأتي من صلاحيات الجدول (الطلاب يقرؤون فقط، والمشرفون يكتبون).
+   (اختياري) لتجربة سريعة شغّل `supabase/sample-questions.sql` بنفس الطريقة لإضافة 12 سؤالًا تجريبيًا.
 6. ارفع الأسئلة من صفحة الإدارة، وأضف الطلاب من صفحة «دخول الموجه».
 7. انشر الموقع: في GitHub افتح **Settings → Pages**، واختر الفرع `main` والمجلد `/ (root)`.
    سيكون الرابط: `https://<اسم-المستخدم>.github.io/HBDI/tahsili/`

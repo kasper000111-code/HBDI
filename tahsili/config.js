@@ -1,7 +1,7 @@
 // إعدادات الاتصال بقاعدة البيانات (Supabase)
-// انسخ القيمتين من لوحة Supabase: Project Settings → API
-// إذا تُركتا فارغتين يعمل الموقع على الأسئلة التجريبية في sample-questions.js
+// المفتاح هنا هو المفتاح العام (publishable / anon) ومصمم ليكون في الموقع؛ الحماية من صلاحيات الجداول.
+// لا تضع هنا أبدًا المفتاح السري (secret / service_role).
 window.TAHSILI_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://bvgetlmvfcmmwqwgzmom.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_FnVKltSZW7_2RmMArFL9Fw_y9Hkfag_"
 };
