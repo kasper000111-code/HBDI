@@ -4,14 +4,16 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="robots" content="noindex"/>
-  <title>دخول الموجه</title>
+  <title>دخول الموجه — منصة النجم</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div class="wrap">
   <header class="noPrint">
-    <h1>دخول الموجه</h1>
-    <p class="muted center"><a href="index.html" style="color:var(--muted)">صفحة الطلاب</a> · <a href="admin.html" style="color:var(--muted)">إدارة الأسئلة</a></p>
+    <div class="brandHead"><img src="logo.svg" alt=""/><h1>منصة النجم</h1></div>
+    <h2 style="text-align:center;margin:6px 0 0">دخول الموجه</h2>
+    <p class="muted center"><a href="index.html" >صفحة الطلاب</a> · <a href="admin.html" >إدارة الأسئلة</a></p>
   </header>
 
   <div id="notConfigured" class="notice hidden">قاعدة البيانات غير مربوطة بعد. عبّئ <b>config.js</b> كما في README لتعمل هذه الصفحة.</div>
@@ -60,7 +62,7 @@
       </div>
       <div class="card noPrint">
         <h2>إضافة من ملف إكسل</h2>
-        <p class="muted">الأعمدة: رقم الهوية، الاسم، الفصل. <a href="students-template.xlsx" download style="color:#a5b4fc">حمّل القالب</a></p>
+        <p class="muted">الأعمدة: رقم الهوية، الاسم، الفصل. <a href="students-template.xlsx" download style="color:var(--accent2)">حمّل القالب</a></p>
         <label class="field"><span>الملف</span><input type="file" id="studentsFile" accept=".xlsx,.xls,.csv"/></label>
         <div id="bulkMsg"></div>
       </div>
@@ -159,9 +161,9 @@
   async function loadAll() {
     try {
       [students, stats, attempts] = await Promise.all([
-        fetchAll("students", "id, national_id, full_name, class_name, created_at"),
+        fetchAll("students", "id, national_id, full_name, class_name, grade, city, school, created_at"),
         fetchAll("student_skill_stats", "*"),
-        fetchAll("attempts", "student_id, mode, total, correct, created_at")
+        fetchAll("attempts", "student_id, mode, title, total, correct, created_at")
       ]);
     } catch (e) { msg("studentsMsg", "تعذر تحميل البيانات: " + e.message); return; }
     students.sort((a, b) => (a.class_name || "").localeCompare(b.class_name || "") || a.full_name.localeCompare(b.full_name));
@@ -280,8 +282,8 @@
         <div class="bar"><b>${T.SUBJECTS[g.key]}</b><div class="track"><div class="fill" style="width:${g.pct}%;background:${COLORS[g.key]}"></div></div>
         <span>${g.pct}% (${g.correct}/${g.answered})</span></div>`).join("")}</div>
       <div class="grid2" style="margin-top:16px">
-        <div><h3 class="lv-strong" style="color:#86efac">المهارات القوية</h3>${strong.length ? `<ul class="skillList">${strong.map(g => `<li>${skillName(g)} — ${g.pct}%</li>`).join("")}</ul>` : `<p class="muted">لا توجد بعد (75% فأكثر).</p>`}</div>
-        <div><h3 class="lv-weak" style="color:#fca5a5">المهارات الضعيفة</h3>${weak.length ? `<ul class="skillList">${weak.map(g => `<li>${skillName(g)} — ${g.pct}%</li>`).join("")}</ul>` : `<p class="muted">لا توجد (أقل من 50%).</p>`}</div>
+        <div><h3 class="lv-strong">المهارات القوية</h3>${strong.length ? `<ul class="skillList">${strong.map(g => `<li>${skillName(g)} — ${g.pct}%</li>`).join("")}</ul>` : `<p class="muted">لا توجد بعد (75% فأكثر).</p>`}</div>
+        <div><h3 class="lv-weak">المهارات الضعيفة</h3>${weak.length ? `<ul class="skillList">${weak.map(g => `<li>${skillName(g)} — ${g.pct}%</li>`).join("")}</ul>` : `<p class="muted">لا توجد (أقل من 50%).</p>`}</div>
       </div>
       <h3>التصنيفات</h3>${tbl(cats, ["المادة", "التصنيف"])}
       <h3>المهارات</h3>${tbl(skills, ["المادة", "التصنيف", "المهارة"])}`;
@@ -292,7 +294,7 @@
     const skills = T.groupStats(rows, r => r.subject + "|" + r.category + "|" + r.skill);
     const name = g => g.key.split("|")[2];
     const m = studentSummary(s.id);
-    return [`تقرير مستوى الطالب: ${s.full_name}${s.class_name ? " (" + s.class_name + ")" : ""}`,
+    return [`منصة النجم — تقرير مستوى الطالب: ${s.full_name}${s.class_name ? " (" + s.class_name + ")" : ""}`,
       `نسبة الصواب العامة: ${m.pct ?? "—"}%` + (m.lastMock != null ? ` · آخر اختبار محاكاة: ${m.lastMock}%` : ""),
       "", "المواد:", ...subj.map(g => `- ${T.SUBJECTS[g.key]}: ${g.pct}%`),
       "", "المهارات القوية:", ...(skills.filter(g => g.pct >= 75).map(g => `- ${name(g)} (${g.pct}%)`).slice(0, 8)),
@@ -307,15 +309,17 @@
     const m = studentSummary(s.id);
     const at = attempts.filter(a => a.student_id === s.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
     $("report").innerHTML = `
-      <h2>تقرير مستوى الطالب</h2>
+      <div class="brandHead" style="justify-content:flex-start"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>منصة النجم للاختبارات التحصيلية المحاكية</b></div>
+      <h2 style="margin-top:10px">تقرير مستوى الطالب</h2>
       <div class="grid2">
         <div>الاسم: <b>${esc(s.full_name)}</b></div><div>الفصل: <b>${esc(s.class_name || "—")}</b></div>
         <div>نسبة الصواب العامة: <b>${m.pct ?? "—"}${m.pct != null ? "%" : ""}</b></div><div>عدد الأسئلة المجابة: <b>${m.answered}</b></div>
         <div>آخر اختبار محاكاة: <b>${m.lastMock ?? "—"}${m.lastMock != null ? "%" : ""}</b></div><div>تاريخ التقرير: <b>${new Date().toLocaleDateString("ar-SA")}</b></div>
+        <div>الصف الدراسي: <b>${esc(s.grade || "—")}</b></div><div>المدرسة: <b>${esc([s.school, s.city].filter(Boolean).join(" — ") || "—")}</b></div>
       </div>
       ${analysisHtml(rows)}
       <h3>آخر المحاولات</h3>
-      ${at.length ? `<table><tr><th>التاريخ</th><th>النوع</th><th>النتيجة</th></tr>${at.map(a => `<tr><td>${new Date(a.created_at).toLocaleString("ar-SA")}</td><td>${MODE_NAMES[a.mode]}</td><td>${a.correct}/${a.total} (${a.total ? Math.round(a.correct / a.total * 100) : 0}%)</td></tr>`).join("")}</table>` : `<p class="muted">لا توجد محاولات.</p>`}`;
+      ${at.length ? `<table><tr><th>التاريخ</th><th>النوع</th><th>النتيجة</th></tr>${at.map(a => `<tr><td>${new Date(a.created_at).toLocaleString("ar-SA")}</td><td>${esc(a.title || MODE_NAMES[a.mode])}</td><td>${a.correct}/${a.total} (${a.total ? Math.round(a.correct / a.total * 100) : 0}%)</td></tr>`).join("")}</table>` : `<p class="muted">لا توجد محاولات.</p>`}`;
     const text = reportText(s, rows);
     $("waReport").href = "https://wa.me/?text=" + encodeURIComponent(text);
     $("mailReport").href = "mailto:?subject=" + encodeURIComponent("تقرير مستوى الطالب " + s.full_name) + "&body=" + encodeURIComponent(text);

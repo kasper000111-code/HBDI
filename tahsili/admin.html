@@ -4,14 +4,16 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="robots" content="noindex"/>
-  <title>إدارة أسئلة التحصيلي</title>
+  <title>إدارة الأسئلة — منصة النجم</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>إدارة أسئلة التحصيلي</h1>
-    <p class="muted center"><a href="index.html" style="color:var(--muted)">صفحة الطلاب</a> · <a href="counselor.html" style="color:var(--muted)">دخول الموجه</a></p>
+    <div class="brandHead"><img src="logo.svg" alt=""/><h1>منصة النجم</h1></div>
+    <h2 style="text-align:center;margin:6px 0 0">إدارة الأسئلة</h2>
+    <p class="muted center"><a href="index.html" >صفحة الطلاب</a> · <a href="counselor.html" >دخول الموجه</a></p>
   </header>
 
   <div id="notConfigured" class="notice hidden">
@@ -37,12 +39,13 @@
       <button type="button" data-tab="manualTab">كتابة سؤال</button>
       <button type="button" data-tab="imageTab">سؤال بصورة</button>
       <button type="button" data-tab="listTab">الأسئلة الحالية</button>
+      <button type="button" data-tab="reportsTab">بلاغات الطلاب <span id="repCount"></span></button>
     </div>
 
     <!-- إكسل -->
     <div class="card tab" id="excelTab">
       <h2>رفع ملف إكسل</h2>
-      <p class="muted">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر. <a href="questions-template.xlsx" download style="color:#a5b4fc">حمّل القالب</a></p>
+      <p class="muted">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر. <a href="questions-template.xlsx" download style="color:var(--accent2)">حمّل القالب</a></p>
       <label class="field"><span>الملف (xlsx أو csv)</span><input type="file" id="excelFile" accept=".xlsx,.xls,.csv"/></label>
       <div id="excelSummary" style="margin-top:12px"></div>
       <div style="overflow:auto;max-height:420px;margin-top:12px"><table id="excelPreview"></table></div>
@@ -103,6 +106,16 @@
       </form>
     </div>
 
+    <!-- البلاغات -->
+    <div class="card tab hidden" id="reportsTab">
+      <h2>بلاغات الطلاب عن الأسئلة</h2>
+      <div class="row" style="margin-top:0">
+        <select id="repFilter" style="max-width:220px"><option value="open">غير المحلولة</option><option value="all">الكل</option></select>
+        <button class="secondary" id="repRefresh" type="button">تحديث</button>
+      </div>
+      <div id="repList" style="margin-top:12px"></div>
+    </div>
+
     <!-- القائمة -->
     <div class="card tab hidden" id="listTab">
       <h2>الأسئلة الحالية</h2>
@@ -139,6 +152,7 @@
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== b.dataset.tab));
     if (b.dataset.tab === "listTab") loadList();
+    if (b.dataset.tab === "reportsTab") loadReports();
   });
 
   // ---------- الدخول ----------
@@ -214,9 +228,9 @@
     const sheet = wb.Sheets[wb.SheetNames[0]];
     parsed = parseRows(XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false }));
     const good = parsed.filter(r => !r.errors.length);
-    $("excelSummary").innerHTML = `عدد الصفوف: <b>${parsed.length}</b> · صالحة: <b style="color:#86efac">${good.length}</b> · بها أخطاء: <b style="color:#fca5a5">${parsed.length - good.length}</b>`;
+    $("excelSummary").innerHTML = `عدد الصفوف: <b>${parsed.length}</b> · صالحة: <b style="color:#16a34a">${good.length}</b> · بها أخطاء: <b style="color:#dc2626">${parsed.length - good.length}</b>`;
     $("excelPreview").innerHTML = `<tr><th>الصف</th><th>المادة</th><th>التصنيف</th><th>المهارة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>` +
-      parsed.map(r => `<tr style="${r.errors.length ? "background:rgba(239,68,68,.12)" : ""}">
+      parsed.map(r => `<tr style="${r.errors.length ? "background:#fdecec" : ""}">
         <td>${r.line}</td><td>${esc(T.SUBJECTS[r.q.subject] || "?")}</td><td>${esc(r.q.category)}</td><td>${esc(r.q.skill)}</td><td>${esc(r.q.text)}</td>
         <td>${esc(r.q.option_a)}</td><td>${esc(r.q.option_b)}</td><td>${esc(r.q.option_c)}</td><td>${esc(r.q.option_d)}</td>
         <td>${esc(T.LETTERS[r.q.correct] || "?")}</td><td class="error" style="margin:0">${esc(r.errors.join("، "))}</td></tr>`).join("");
@@ -282,7 +296,7 @@
     $("listCount").textContent = `العدد: ${count}` + (count > 200 ? " (يظهر آخر 200)" : "");
     $("listTable").innerHTML = `<tr><th>#</th><th>المادة</th><th>التصنيف / المهارة</th><th>السؤال</th><th>الإجابة</th><th>المصدر</th><th></th></tr>` +
       data.map(q => `<tr><td>${q.id}</td><td>${esc(T.SUBJECTS[q.subject])}</td><td>${esc(q.category || "")}${q.skill ? " / " + esc(q.skill) : ""}</td>
-        <td>${q.image_url ? `<a href="${esc(q.image_url)}" target="_blank" style="color:#a5b4fc">[صورة]</a> ` : ""}${esc(q.text || "")}</td>
+        <td>${q.image_url ? `<a href="${esc(q.image_url)}" target="_blank" style="color:var(--accent2)">[صورة]</a> ` : ""}${esc(q.text || "")}</td>
         <td>${T.LETTERS[q.correct]}</td><td>${esc(q.source || "")}</td>
         <td><button class="danger" data-del="${q.id}" type="button" style="padding:6px 12px">حذف</button></td></tr>`).join("");
     $("listTable").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
@@ -292,6 +306,41 @@
     });
   }
   $("refreshBtn").onclick = loadList;
+
+  // ---------- البلاغات ----------
+  async function loadReports() {
+    if (!db) { $("repList").innerHTML = `<p class="muted">قاعدة البيانات غير مربوطة.</p>`; return; }
+    let q = db.from("question_reports").select("id, message, resolved, created_at, question_id, questions(text, subject, image_url, correct, option_a, option_b, option_c, option_d), students(full_name, class_name)")
+      .order("created_at", { ascending: false }).limit(200);
+    if ($("repFilter").value === "open") q = q.eq("resolved", false);
+    const { data, error } = await q;
+    if (error) { $("repList").innerHTML = `<p class="error">${esc(error.message)}</p>`; return; }
+    $("repList").innerHTML = data.length ? data.map(r => { const Q = r.questions || {}; return `
+      <div class="review" style="${r.resolved ? "opacity:.6" : ""}">
+        <div class="row space" style="margin-top:0"><b>سؤال #${r.question_id} · ${esc(T.SUBJECTS[Q.subject] || "")}</b>
+          <span class="muted">${esc(r.students ? r.students.full_name + (r.students.class_name ? " (" + r.students.class_name + ")" : "") : "")} · ${new Date(r.created_at).toLocaleString("ar-SA")}</span></div>
+        <div class="notice" style="margin:8px 0">${esc(r.message)}</div>
+        <div>${esc(Q.text || "")} ${Q.image_url ? `<a href="${esc(Q.image_url)}" target="_blank">[صورة]</a>` : ""}</div>
+        <div class="muted">أ) ${esc(Q.option_a || "")} · ب) ${esc(Q.option_b || "")} · ج) ${esc(Q.option_c || "")} · د) ${esc(Q.option_d || "")} — الإجابة المسجلة: <b>${T.LETTERS[Q.correct] || "?"}</b></div>
+        <div class="row">
+          <button type="button" data-res="${r.id}" data-v="${!r.resolved}" style="padding:6px 12px">${r.resolved ? "إعادة فتح" : "تم الحل ✔"}</button>
+          <button type="button" class="danger" data-delq="${r.question_id}" style="padding:6px 12px">حذف السؤال</button>
+        </div>
+      </div>`; }).join("") : `<p class="muted">لا توجد بلاغات.</p>`;
+    $("repList").querySelectorAll("[data-res]").forEach(b => b.onclick = async () => {
+      const { error } = await db.from("question_reports").update({ resolved: b.dataset.v === "true" }).eq("id", b.dataset.res);
+      if (error) alert(error.message); else loadReports();
+    });
+    $("repList").querySelectorAll("[data-delq]").forEach(b => b.onclick = async () => {
+      if (!confirm("حذف السؤال نهائيًا مع بلاغاته ونتائجه؟")) return;
+      const { error } = await db.from("questions").delete().eq("id", b.dataset.delq);
+      if (error) alert(error.message); else loadReports();
+    });
+    const open = await db.from("question_reports").select("id", { count: "exact", head: true }).eq("resolved", false);
+    $("repCount").textContent = open.count ? `(${open.count})` : "";
+  }
+  $("repFilter").onchange = loadReports;
+  $("repRefresh").onclick = loadReports;
   $("listSubject").onchange = loadList;
 
   // اقتراحات التصنيف والمهارة من الأسئلة الموجودة

@@ -3,482 +3,57 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>التدريب على اختبار التحصيلي</title>
-  <link rel="stylesheet" href="style.css"/>
+  <title>منصة النجم للاختبارات التحصيلية المحاكية</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="app.css"/>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>التدريب على اختبار التحصيلي</h1>
-    <p class="muted center">رياضيات · فيزياء · كيمياء · أحياء</p>
-  </header>
-
-  <!-- دخول الطالب -->
-  <section class="card hidden" id="loginPage">
-    <h2>دخول الطالب</h2>
-    <div id="demoNotice" class="notice hidden">وضع التجربة: قاعدة البيانات غير مربوطة، اكتب أي رقم هوية للدخول. النتائج تُحفظ في هذا الجهاز فقط.</div>
-    <form id="loginForm">
-      <label class="field"><span>رقم الهوية</span><input type="text" id="nid" inputmode="numeric" maxlength="10" autocomplete="username" required/></label>
-      <label class="field"><span>كلمة المرور</span><input type="password" id="pw" autocomplete="current-password"/></label>
-      <div class="row"><button type="submit">دخول</button></div>
-      <div class="error" id="loginErr"></div>
-    </form>
-    <p class="muted" style="margin-top:16px">كلمة المرور يعطيك إياها الموجه الطلابي. <a href="counselor.html" style="color:#a5b4fc">دخول الموجه</a></p>
-  </section>
-
-  <!-- الصفحة الرئيسية للطالب -->
-  <section class="hidden" id="homePage">
+  <!-- الدخول -->
+  <section class="center-page hidden" id="vLogin">
+    <div class="brand"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>للاختبارات التحصيلية المحاكية</small></div></div>
     <div class="card">
-      <div class="row space" style="margin-top:0">
-        <h2 style="margin:0">أهلًا <span id="stName"></span></h2>
-        <button class="secondary" id="logoutBtn" type="button">خروج</button>
-      </div>
-      <div id="sampleNotice" class="notice hidden" style="margin-top:12px">الموقع يعمل الآن على أسئلة تجريبية.</div>
-      <h2 style="margin-top:16px">المواد</h2>
-      <div class="chips" id="subjectChips"></div>
-      <p class="muted" id="availText" style="margin-top:8px"></p>
-      <label class="field"><span>عدد الأسئلة</span>
-        <select id="countSel">
-          <option value="10">10</option>
-          <option value="20" selected>20</option>
-          <option value="40">40</option>
-          <option value="0">كل الأسئلة</option>
-        </select>
-      </label>
-      <div class="error" id="homeErr"></div>
-    </div>
-    <div class="modes">
-      <div class="card mode">
-        <h2>تدريب</h2>
-        <p class="muted">تصحيح فوري مع الشرح بعد كل سؤال، بدون وقت.</p>
-        <button type="button" id="practiceBtn">ابدأ التدريب</button>
-      </div>
-      <div class="card mode">
-        <h2>اختبار محاكاة</h2>
-        <p class="muted">50 ثانية لكل سؤال، والنتيجة في النهاية مثل الاختبار الحقيقي.</p>
-        <button type="button" id="mockBtn">ابدأ الاختبار</button>
-      </div>
-      <div class="card mode">
-        <h2>ملف أخطائي</h2>
-        <p class="muted">الأسئلة التي أخطأت فيها. السؤال يخرج من الملف عندما تجيبه صحيحًا.</p>
-        <p><b id="bankCount">…</b> سؤال</p>
-        <button type="button" id="bankBtn">تدرّب على أخطائي</button>
-      </div>
-    </div>
-    <button class="secondary hidden" id="continueBtn" type="button">أكمل الجلسة السابقة</button>
-  </section>
-
-  <!-- الأسئلة -->
-  <section class="card hidden" id="quizPage">
-    <div class="row space" style="margin-top:0">
-      <span class="badge" id="subjBadge"></span>
-      <span class="muted" id="whereAmI"></span>
-    </div>
-    <div class="progressBar"><div class="progressFill" id="progressFill"></div></div>
-    <div class="qtext" id="qText"></div>
-    <img class="qimg hidden" id="qImg" alt="صورة السؤال"/>
-    <div class="options" id="options"></div>
-    <div class="feedback hidden" id="feedback"></div>
-    <div class="row space">
-      <button class="secondary" id="prevBtn" type="button">السابق</button>
-      <button class="secondary" id="quitBtn" type="button">إنهاء وعرض النتيجة</button>
-      <button id="nextBtn" type="button">التالي</button>
+      <div class="big-title">دخول الطالب</div>
+      <div id="demoNotice" class="notice hidden">وضع التجربة: قاعدة البيانات غير مربوطة. اكتب أي رقم هوية من 10 أرقام، والنتائج تُحفظ في هذا الجهاز فقط.</div>
+      <form id="loginForm">
+        <label class="field"><span>رقم الهوية</span><input type="text" id="nid" inputmode="numeric" maxlength="10" autocomplete="username" required/></label>
+        <label class="field"><span>كلمة المرور</span><input type="password" id="pw" autocomplete="current-password"/></label>
+        <button type="submit" class="btn-lg" style="width:100%;margin-top:20px">دخول</button>
+        <div class="error" id="loginErr"></div>
+      </form>
+      <p class="muted" style="margin-top:16px;text-align:center">كلمة المرور يعطيك إياها الموجه الطلابي · <a href="counselor.html">دخول الموجه</a></p>
     </div>
   </section>
 
-  <!-- شاشة اختبار المحاكاة -->
-  <section class="exam hidden" id="examPage">
-    <div class="exBar">اختبار محاكاة التحصيلي</div>
-    <div class="exGrid">
-      <main class="exMain">
-        <div class="exTop" id="exTop"></div>
-        <div class="exCard">
-          <div class="exHead">
-            <span id="exNo"></span>
-            <div class="exFont">
-              <button type="button" data-f="1">A+</button>
-              <button type="button" data-f="0">A</button>
-              <button type="button" data-f="-1">A-</button>
-            </div>
-          </div>
-          <div class="exBody" id="exBody">
-            <div class="exQ" id="exQ"></div>
-            <img class="qimg hidden" id="exImg" alt="صورة السؤال"/>
-            <div class="exOpts" id="exOpts"></div>
-          </div>
-          <div class="exFoot">
-            <button type="button" class="exBtn teal" id="exNext">حفظ والتالي</button>
-            <button type="button" class="exBtn orange" id="exPrev">السابق</button>
-            <span style="flex:1"></span>
-            <button type="button" class="exBtn blue" id="exMark">⚑ تمييز السؤال للمراجعة</button>
-          </div>
-        </div>
-      </main>
-      <aside class="exSide">
-        <div class="exTime"><div>الوقت المتبقي</div><div class="exClock" id="exClock">00:00</div></div>
-        <div class="exPanel">
-          <div>اسم المستخدم: <b id="exUser"></b></div>
-          <div>مجموع الأسئلة: <b id="exTotal"></b></div>
-          <div class="exStats">
-            <div><span class="sq green" id="stAnswered">0</span> تمت الإجابة</div>
-            <div><span class="sq orange" id="stLeft">0</span> باقي</div>
-            <div><span class="sq blue" id="stVisited">0</span> تمت زيارته</div>
-            <div><span class="sq white" id="stUnvisited">0</span> لم تتم زيارته</div>
-            <div><span class="sq purple" id="stMarked">0</span> مميز للمراجعة</div>
-          </div>
-        </div>
-        <div class="exPanel exNums" id="exNums"></div>
-        <div class="exPanel exActions">
-          <button type="button" class="exBtn teal" id="exHelp">تعليمات الاختبار</button>
-          <button type="button" class="exBtn red" id="exEnd">إنهاء الاختبار</button>
-        </div>
-      </aside>
-    </div>
-    <div class="exHelpBox hidden" id="exHelpBox">
-      <b>تعليمات الاختبار</b>
-      <ul>
-        <li>الوقت المتاح 50 ثانية لكل سؤال، ويعرض العداد الوقت المتبقي للاختبار كاملًا.</li>
-        <li>اختر الإجابة ثم اضغط «حفظ والتالي». يمكنك الرجوع لأي سؤال من الأرقام الجانبية.</li>
-        <li>استخدم «تمييز السؤال للمراجعة» للأسئلة التي تريد الرجوع إليها.</li>
-        <li>عند انتهاء الوقت يُسلَّم الاختبار تلقائيًا.</li>
-      </ul>
-      <button type="button" class="exBtn teal" id="exHelpClose">حسنًا</button>
-    </div>
+  <!-- إعداد الحساب أول مرة -->
+  <section class="center-page hidden" id="vOnboard">
+    <div class="brand"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>للاختبارات التحصيلية المحاكية</small></div></div>
+    <div class="card"><div class="steps"><div id="obBar"></div></div><div id="obBody"></div></div>
   </section>
 
-  <!-- النتيجة -->
-  <section class="hidden" id="resultsPage">
-    <div class="card">
-      <h2 class="center" id="resTitle">نتيجتك</h2>
-      <div class="score" id="totalScore"></div>
-      <p class="muted center" id="totalDetail"></p>
-      <p class="center" id="saveStatus"></p>
-      <div class="bars" id="bars"></div>
-      <div class="row noPrint">
-        <button id="retryWrongBtn" type="button">تدرّب على أخطاء هذا الاختبار</button>
-        <button class="secondary" id="homeBtn" type="button">الرئيسية</button>
-        <button class="secondary" id="printBtn" type="button">طباعة</button>
-      </div>
-    </div>
-    <div class="card">
-      <h2>تحليل المهارات</h2>
-      <div style="overflow:auto"><table id="skillTable"></table></div>
-    </div>
-    <div class="card">
-      <h2>مراجعة الأخطاء</h2>
-      <div id="reviewList"></div>
-    </div>
+  <!-- التطبيق -->
+  <section class="app hidden" id="vApp">
+    <aside class="side">
+      <a class="brand" href="#home"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>للاختبارات التحصيلية المحاكية</small></div></a>
+      <button class="nav" data-nav="home"><span class="ic">🏠</span><span class="lbl">الرئيسية</span></button>
+      <button class="nav" data-nav="sim"><span class="ic">🖥️</span><span class="lbl">محاكي الاختبار</span></button>
+      <button class="nav" data-nav="train"><span class="ic">🎯</span><span class="lbl">درّب نفسك بنفسك</span></button>
+      <button class="nav" data-nav="log"><span class="ic">📋</span><span class="lbl">سجل التدريب</span></button>
+      <button class="nav" data-nav="stats"><span class="ic">📊</span><span class="lbl">تحليلاتي</span></button>
+      <div class="me"><span class="av" id="meAv"></span><div style="flex:1"><b id="meName"></b><div class="muted" style="font-size:13px" id="meGrade"></div></div>
+        <button class="btn-ghost" id="logoutBtn" style="padding:6px 10px">خروج</button></div>
+    </aside>
+    <main class="main" id="main"></main>
   </section>
-</div>
+
+  <!-- شاشة الاختبار -->
+  <section class="exam hidden" id="vExam"></section>
+
+  <div class="modal hidden" id="modal"><div id="modalBody"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="sample-questions.js"></script>
 <script src="common.js"></script>
-<script>
-(function () {
-  const T = window.Tahsili;
-  const $ = id => document.getElementById(id);
-  const esc = T.escapeHtml;
-  const SESSION_KEY = "tahsili_session_v2";
-  const SECONDS_PER_Q = 50;
-  const COLORS = { math: "var(--math)", physics: "var(--physics)", chemistry: "var(--chemistry)", biology: "var(--biology)" };
-  const MODE_NAMES = { practice: "تدريب", mock: "اختبار محاكاة", bank: "ملف الأخطاء" };
-
-  let bank = [], byId = {};
-  // session: { mode, ids, answers: {id: letter}, seconds: {id: n}, idx, qStart,
-  //            (محاكاة فقط) deadline, visited: {id:1}, marked: {id:1}, font }
-  let session = null;
-  let timerId = null;
-
-  function show(page) {
-    ["loginPage", "homePage", "quizPage", "examPage", "resultsPage"].forEach(p => $(p).classList.toggle("hidden", p !== page));
-    window.scrollTo(0, 0);
-  }
-  const save = () => localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const chosenSubjects = () => Array.from(document.querySelectorAll('#subjectChips input:checked')).map(i => i.value);
-  const answered = id => Object.prototype.hasOwnProperty.call(session.answers, id);
-
-  // ---------- الدخول ----------
-  $("loginForm").onsubmit = async e => {
-    e.preventDefault();
-    $("loginErr").textContent = "";
-    const nid = $("nid").value.trim();
-    if (!/^\d{10}$/.test(nid)) { $("loginErr").textContent = "رقم الهوية يجب أن يكون 10 أرقام."; return; }
-    try { await T.student.login(nid, $("pw").value); goHome(); }
-    catch (err) { $("loginErr").textContent = err.message; }
-  };
-  $("logoutBtn").onclick = () => { T.student.logout(); localStorage.removeItem(SESSION_KEY); session = null; show("loginPage"); };
-
-  // ---------- الرئيسية ----------
-  function renderChips() {
-    $("subjectChips").innerHTML = Object.entries(T.SUBJECTS).map(([k, name]) => {
-      const n = bank.filter(q => q.subject === k).length;
-      return `<label class="chip"><input type="checkbox" value="${k}" checked/> ${name} <span class="muted">(${n})</span></label>`;
-    }).join("");
-    $("subjectChips").onchange = updateAvail;
-    updateAvail();
-  }
-  function updateAvail() {
-    const subs = chosenSubjects();
-    $("availText").textContent = `الأسئلة المتاحة في المواد المختارة: ${bank.filter(q => subs.includes(q.subject)).length}`;
-  }
-  let wrongIds = [];
-  async function goHome() {
-    const s = T.student.get();
-    $("stName").textContent = s.full_name + (s.class_name ? ` (${s.class_name})` : "");
-    show("homePage");
-    $("bankCount").textContent = "…";
-    try { wrongIds = (await T.student.wrongBank()).filter(id => byId[id]); }
-    catch (e) { wrongIds = []; $("homeErr").textContent = e.message; if (/الجلسة/.test(e.message)) { T.student.logout(); show("loginPage"); } }
-    $("bankCount").textContent = wrongIds.length;
-    $("bankBtn").disabled = !wrongIds.length;
-  }
-
-  function pickPool() {
-    $("homeErr").textContent = "";
-    const subs = chosenSubjects();
-    if (!subs.length) { $("homeErr").textContent = "اختر مادة واحدة على الأقل."; return null; }
-    let pool = shuffle(bank.filter(q => subs.includes(q.subject)));
-    if (!pool.length) { $("homeErr").textContent = "لا توجد أسئلة في المواد المختارة بعد."; return null; }
-    const count = Number($("countSel").value);
-    if (count) pool = pool.slice(0, count);
-    return pool.map(q => String(q.id));
-  }
-  $("practiceBtn").onclick = () => { const ids = pickPool(); if (ids) start("practice", ids); };
-  $("mockBtn").onclick = () => { const ids = pickPool(); if (ids) startExam(ids); };
-  $("bankBtn").onclick = () => start("bank", shuffle(wrongIds.slice()));
-  $("continueBtn").onclick = () => { if (session.mode === "mock") { show("examPage"); renderExam(); } else { show("quizPage"); renderQuestion(); } };
-
-  function start(mode, ids) {
-    session = { mode, ids, answers: {}, seconds: {}, idx: 0, qStart: Date.now() };
-    save();
-    show("quizPage");
-    renderQuestion();
-  }
-
-  // ---------- السؤال ----------
-  const curId = () => session.ids[session.idx];
-
-  function renderQuestion() {
-    clearInterval(timerId);
-    const id = curId(), q = byId[id], total = session.ids.length;
-    $("whereAmI").textContent = `${MODE_NAMES[session.mode]} · السؤال ${session.idx + 1} من ${total}`;
-    $("progressFill").style.width = `${(Object.keys(session.answers).length / total) * 100}%`;
-    $("subjBadge").textContent = T.SUBJECTS[q.subject];
-    $("subjBadge").className = "badge " + q.subject;
-    $("qText").textContent = q.text || "";
-    $("qText").classList.toggle("hidden", !q.text);
-    $("qImg").classList.toggle("hidden", !q.image_url);
-    if (q.image_url) $("qImg").src = q.image_url; else $("qImg").removeAttribute("src");
-
-    const picked = session.answers[id];
-    const reveal = answered(id);
-    $("options").innerHTML = ["a", "b", "c", "d"].map(l => {
-      let cls = "opt";
-      if (reveal) { if (l === q.correct) cls += " correct"; else if (l === picked) cls += " wrong"; }
-      return `<button type="button" class="${cls}" data-l="${l}" ${reveal ? "disabled" : ""}>
-        <span class="letter">${T.LETTERS[l]}</span><span>${esc(q["option_" + l] || "")}</span></button>`;
-    }).join("");
-    $("options").querySelectorAll(".opt").forEach(b => b.onclick = () => choose(b.dataset.l));
-
-    const fb = $("feedback");
-    if (reveal) {
-      const ok = picked === q.correct;
-      fb.className = "feedback " + (ok ? "ok" : "bad");
-      fb.innerHTML = (ok ? "إجابة صحيحة ✔" : `إجابة خاطئة ✘ — الصحيحة: (${T.LETTERS[q.correct]})`) +
-        (q.explanation ? `<div class="muted" style="margin-top:6px">${esc(q.explanation)}</div>` : "");
-    } else fb.className = "feedback hidden";
-
-    $("prevBtn").disabled = session.idx === 0;
-    $("nextBtn").textContent = session.idx === total - 1 ? "إنهاء وعرض النتيجة" : "التالي";
-
-  }
-
-  function choose(letter) {
-    const id = curId();
-    if (answered(id)) return;
-    session.answers[id] = letter;
-    session.seconds[id] = Math.round((Date.now() - session.qStart) / 1000);
-    save();
-    renderQuestion();
-  }
-
-  $("nextBtn").onclick = () => {
-    if (session.idx < session.ids.length - 1) { session.idx++; session.qStart = Date.now(); save(); renderQuestion(); }
-    else finish();
-  };
-  $("prevBtn").onclick = () => { if (session.idx > 0) { session.idx--; session.qStart = Date.now(); save(); renderQuestion(); } };
-  $("quitBtn").onclick = () => finish();
-
-  // ---------- شاشة اختبار المحاكاة ----------
-  const FONT_SIZES = [16, 18, 20, 23, 26];
-  function startExam(ids) {
-    session = { mode: "mock", ids, answers: {}, seconds: {}, idx: 0, qStart: Date.now(),
-                deadline: Date.now() + ids.length * SECONDS_PER_Q * 1000, visited: {}, marked: {}, font: 2 };
-    save();
-    show("examPage");
-    renderExam();
-  }
-  function leaveExamQuestion() {
-    const id = curId();
-    session.seconds[id] = (session.seconds[id] || 0) + Math.round((Date.now() - session.qStart) / 1000);
-    session.qStart = Date.now();
-  }
-  function gotoExam(i) {
-    if (i < 0 || i >= session.ids.length) return;
-    leaveExamQuestion(); session.idx = i; save(); renderExam();
-  }
-  function fmt(sec) { sec = Math.max(0, sec); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
-
-  function renderExam() {
-    const id = curId(), q = byId[id], total = session.ids.length;
-    session.visited[id] = 1; save();
-    const nAns = session.ids.filter(answered).length;
-    const nVisited = session.ids.filter(i => session.visited[i]).length;
-    $("exTop").textContent = `مجموع الأسئلة في الاختبار ${total} | الأسئلة المحلولة ${nAns}`;
-    $("exNo").textContent = `رقم السؤال ${session.idx + 1} · ${T.SUBJECTS[q.subject]}`;
-    $("exUser").textContent = T.student.get().full_name;
-    $("exTotal").textContent = total;
-    $("stAnswered").textContent = nAns;
-    $("stLeft").textContent = total - nAns;
-    $("stVisited").textContent = nVisited;
-    $("stUnvisited").textContent = total - nVisited;
-    $("stMarked").textContent = Object.keys(session.marked).length;
-    $("exBody").style.fontSize = FONT_SIZES[session.font] + "px";
-    $("exQ").textContent = q.text || "";
-    $("exImg").classList.toggle("hidden", !q.image_url);
-    if (q.image_url) $("exImg").src = q.image_url; else $("exImg").removeAttribute("src");
-    $("exOpts").innerHTML = ["a", "b", "c", "d"].map(l => `
-      <label class="exOpt"><input type="radio" name="exAns" value="${l}" ${session.answers[id] === l ? "checked" : ""}/>
-        <span class="exLetter">${T.LETTERS[l]}</span> <span>${esc(q["option_" + l] || "")}</span></label>`).join("");
-    $("exOpts").querySelectorAll("input").forEach(r => r.onchange = () => { session.answers[id] = r.value; save(); renderExamSide(); });
-    $("exPrev").disabled = session.idx === 0;
-    $("exNext").textContent = session.idx === total - 1 ? "حفظ" : "حفظ والتالي";
-    $("exMark").classList.toggle("on", !!session.marked[id]);
-    $("exMark").textContent = session.marked[id] ? "⚑ إلغاء التمييز" : "⚑ تمييز السؤال للمراجعة";
-    renderExamSide();
-    tickExam();
-    clearInterval(timerId);
-    timerId = setInterval(tickExam, 250);
-  }
-  function renderExamSide() {
-    const nAns = session.ids.filter(answered).length, total = session.ids.length;
-    $("stAnswered").textContent = nAns; $("stLeft").textContent = total - nAns;
-    $("exTop").textContent = `مجموع الأسئلة في الاختبار ${total} | الأسئلة المحلولة ${nAns}`;
-    $("exNums").innerHTML = session.ids.map((id, i) => {
-      let c = "white";
-      if (answered(id)) c = "green"; else if (session.visited[id]) c = "blue";
-      return `<button type="button" class="num ${c} ${i === session.idx ? "cur" : ""} ${session.marked[id] ? "marked" : ""}" data-i="${i}">${i + 1}</button>`;
-    }).join("");
-    $("exNums").querySelectorAll(".num").forEach(b => b.onclick = () => gotoExam(Number(b.dataset.i)));
-  }
-  function tickExam() {
-    if (!session || session.mode !== "mock") return clearInterval(timerId);
-    const left = Math.ceil((session.deadline - Date.now()) / 1000);
-    $("exClock").textContent = fmt(left);
-    $("exClock").classList.toggle("low", left <= 60);
-    if (left <= 0) { clearInterval(timerId); leaveExamQuestion(); finish(); }
-  }
-  $("exNext").onclick = () => {
-    if (session.idx < session.ids.length - 1) gotoExam(session.idx + 1);
-    else { leaveExamQuestion(); save(); renderExam(); }
-  };
-  $("exPrev").onclick = () => gotoExam(session.idx - 1);
-  $("exMark").onclick = () => {
-    const id = curId();
-    if (session.marked[id]) delete session.marked[id]; else session.marked[id] = 1;
-    save(); renderExam();
-  };
-  document.querySelectorAll(".exFont button").forEach(b => b.onclick = () => {
-    const f = Number(b.dataset.f);
-    session.font = f === 0 ? 2 : Math.min(FONT_SIZES.length - 1, Math.max(0, session.font + f));
-    save(); $("exBody").style.fontSize = FONT_SIZES[session.font] + "px";
-  });
-  $("exHelp").onclick = () => $("exHelpBox").classList.remove("hidden");
-  $("exHelpClose").onclick = () => $("exHelpBox").classList.add("hidden");
-  $("exEnd").onclick = () => {
-    const total = session.ids.length, nAns = session.ids.filter(answered).length;
-    const marked = Object.keys(session.marked).length;
-    if (!confirm(`أجبت على ${nAns} من ${total} سؤال` + (marked ? ` ولديك ${marked} سؤال مميز للمراجعة` : "") + `.\nهل تريد إنهاء الاختبار وتسليمه؟`)) return;
-    leaveExamQuestion(); finish();
-  };
-
-  // ---------- النتيجة ----------
-  async function finish() {
-    clearInterval(timerId);
-    if (!session || session.finished) return;
-    // في المحاكاة: كل الأسئلة تُحسب، وغير المجاب عليها خاطئة
-    const ids = session.mode === "mock" ? session.ids : session.ids.filter(answered);
-    if (!ids.length) { localStorage.removeItem(SESSION_KEY); session = null; goHome(); return; }
-    const answers = ids.map(id => {
-      const chosen = session.answers[id] ?? null;
-      return { question_id: id, chosen, correct: chosen === byId[id].correct, seconds: session.seconds[id] ?? null };
-    });
-    session.finished = true;
-    const s = session; session = null; localStorage.removeItem(SESSION_KEY);
-    renderResults(s, answers);
-    $("saveStatus").textContent = "جارٍ حفظ النتيجة…"; $("saveStatus").className = "center muted";
-    try { await T.student.submit(s.mode, answers); $("saveStatus").textContent = "تم حفظ النتيجة وتحديث ملف أخطائك."; $("saveStatus").className = "center success"; }
-    catch (e) { $("saveStatus").textContent = "لم تُحفظ النتيجة: " + e.message; $("saveStatus").className = "center error"; }
-  }
-
-  function renderResults(s, answers) {
-    const right = answers.filter(a => a.correct).length, total = answers.length;
-    $("resTitle").textContent = "نتيجة " + MODE_NAMES[s.mode];
-    $("totalScore").textContent = Math.round(right / total * 100) + "%";
-    const blank = answers.filter(a => !a.chosen).length;
-    $("totalDetail").textContent = `${right} صحيحة من ${total} سؤال` + (blank ? ` · بدون إجابة: ${blank}` : "");
-
-    const rows = answers.map(a => { const q = byId[a.question_id]; return { subject: q.subject, category: q.category, skill: q.skill, answered: 1, correct: a.correct ? 1 : 0 }; });
-    const subj = T.groupStats(rows, r => r.subject);
-    $("bars").innerHTML = Object.keys(T.SUBJECTS).map(k => subj.find(g => g.key === k)).filter(Boolean).map(g =>
-      `<div class="bar"><b>${T.SUBJECTS[g.key]}</b>
-        <div class="track"><div class="fill" style="width:${g.pct}%;background:${COLORS[g.key]}"></div></div>
-        <span>${g.pct}% (${g.correct}/${g.answered})</span></div>`).join("");
-
-    const skills = T.groupStats(rows, r => r.subject + "|" + T.catOf(r) + "|" + T.skillOf(r));
-    $("skillTable").innerHTML = `<tr><th>المادة</th><th>التصنيف</th><th>المهارة</th><th>الصواب</th><th>المستوى</th></tr>` +
-      skills.map(g => { const [sub, cat, sk] = g.key.split("|"); const L = T.level(g.pct);
-        return `<tr><td>${T.SUBJECTS[sub]}</td><td>${esc(cat)}</td><td>${esc(sk)}</td><td>${g.correct}/${g.answered} (${g.pct}%)</td><td class="lv-${L.key}" style="color:${L.color};font-weight:900">${L.label}</td></tr>`; }).join("");
-
-    const wrong = answers.filter(a => !a.correct);
-    $("reviewList").innerHTML = wrong.length ? wrong.map(a => { const q = byId[a.question_id]; return `
-      <div class="review">
-        <span class="badge ${q.subject}">${T.SUBJECTS[q.subject]}</span> <span class="muted">${esc(T.skillOf(q))}</span>
-        ${q.text ? `<div class="qtext" style="font-size:17px">${esc(q.text)}</div>` : ""}
-        ${q.image_url ? `<img class="qimg" src="${esc(q.image_url)}" alt="صورة السؤال"/>` : ""}
-        <div>إجابتك: <b>${a.chosen ? T.LETTERS[a.chosen] + (q["option_" + a.chosen] ? " — " + esc(q["option_" + a.chosen]) : "") : "لم تُجب"}</b></div>
-        <div>الصحيحة: <b style="color:#86efac">${T.LETTERS[q.correct]}${q["option_" + q.correct] ? " — " + esc(q["option_" + q.correct]) : ""}</b></div>
-        ${q.explanation ? `<div class="muted">${esc(q.explanation)}</div>` : ""}
-      </div>`; }).join("") : `<p class="success">لا توجد أخطاء. أحسنت!</p>`;
-    $("retryWrongBtn").disabled = !wrong.length;
-    $("retryWrongBtn").onclick = () => start("bank", shuffle(wrong.map(a => String(a.question_id))));
-    show("resultsPage");
-  }
-  $("homeBtn").onclick = goHome;
-  $("printBtn").onclick = () => window.print();
-
-  // ---------- البداية ----------
-  async function init() {
-    $("demoNotice").classList.toggle("hidden", T.isConfigured());
-    try {
-      const { source, questions } = await T.loadQuestions();
-      bank = questions;
-      $("sampleNotice").classList.toggle("hidden", source !== "sample");
-    } catch (e) { bank = []; $("loginErr").textContent = "تعذر تحميل الأسئلة: " + (e.message || e); }
-    byId = Object.fromEntries(bank.map(q => [String(q.id), q]));
-    renderChips();
-    if (!T.student.get()) { show("loginPage"); return; }
-    await goHome();
-    try {
-      const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-      if (saved && saved.ids && saved.ids.every(id => byId[id])) { session = saved; $("continueBtn").classList.remove("hidden"); }
-    } catch {}
-  }
-  init();
-})();
-</script>
+<script src="student.js"></script>
 </body>
 </html>

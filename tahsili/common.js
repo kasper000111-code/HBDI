@@ -65,9 +65,9 @@ window.Tahsili = (function () {
 
   // ---------- مستوى المهارة ----------
   function level(pct) {
-    if (pct >= 75) return { key: "strong", label: "قوية", color: "#86efac" };
-    if (pct >= 50) return { key: "mid", label: "متوسطة", color: "#fde047" };
-    return { key: "weak", label: "ضعيفة", color: "#fca5a5" };
+    if (pct >= 75) return { key: "strong", label: "قوية", color: "#16a34a" };
+    if (pct >= 50) return { key: "mid", label: "متوسطة", color: "#a16207" };
+    return { key: "weak", label: "ضعيفة", color: "#dc2626" };
   }
 
   // يجمع صفوف {subject, category, skill, answered, correct} حسب مفتاح
@@ -87,42 +87,110 @@ window.Tahsili = (function () {
 
   // ---------- حساب الطالب ----------
   // يعمل مع Supabase، أو محليًا في وضع التجربة إذا لم تُربط القاعدة
-  const STUDENT_KEY = "tahsili_student_v1";
-  const LOCAL_BANK = "tahsili_demo_bank_v1";
+  const STUDENT_KEY = "najm_student_v1";
+  const DEMO_KEY = "najm_demo_data_v1";
+  const demo = {
+    load() { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || {}; } catch { return {}; } },
+    save(d) { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); }
+  };
+  function demoData() {
+    const d = demo.load();
+    d.profile ||= { full_name: "طالب تجريبي", class_name: "" };
+    d.attempts ||= []; d.bank ||= []; d.stars ||= []; d.reports ||= [];
+    return d;
+  }
+  function useDemo() { const s = student.get(); return !client() || !s || s.demo; }
+  async function rpc(name, args) {
+    const { data, error } = await client().rpc(name, { p_token: student.get().token, ...args });
+    if (error) {
+      if (/الجلسة/.test(error.message)) { student.logout(); location.reload(); }
+      throw new Error(error.message);
+    }
+    return data;
+  }
+
   const student = {
     get() { try { return JSON.parse(localStorage.getItem(STUDENT_KEY) || "null"); } catch { return null; } },
     async login(nid, password) {
       nid = String(nid).trim();
       const db = client();
       if (!db) {
-        const s = { token: "demo", full_name: "طالب تجريبي", class_name: "", national_id: nid, demo: true };
+        const s = { token: "demo", national_id: nid, demo: true };
         localStorage.setItem(STUDENT_KEY, JSON.stringify(s)); return s;
       }
       const { data, error } = await db.rpc("student_login", { p_national_id: nid, p_password: password });
       if (error) throw new Error(error.message);
-      const s = { ...data[0], national_id: nid };
+      const s = { token: data[0].token, national_id: nid };
       localStorage.setItem(STUDENT_KEY, JSON.stringify(s));
       return s;
     },
     logout() { localStorage.removeItem(STUDENT_KEY); },
-    async submit(mode, answers) {
-      const s = this.get(); const db = client();
-      if (!db || s.demo) {
-        const bank = new Set(JSON.parse(localStorage.getItem(LOCAL_BANK) || "[]"));
+
+    async profile() {
+      if (useDemo()) return demoData().profile;
+      return (await rpc("student_profile"))[0];
+    },
+    async updateProfile(p) {
+      if (useDemo()) { const d = demoData(); Object.assign(d.profile, p); demo.save(d); return; }
+      await rpc("student_update_profile", { p_avatar: p.avatar, p_city: p.city, p_school: p.school, p_grade: p.grade });
+    },
+
+    // answers: [{question_id, chosen, correct, seconds}]
+    async submit(mode, title, answers) {
+      if (useDemo()) {
+        const d = demoData();
+        const bank = new Set(d.bank.map(String));
         answers.forEach(a => a.correct ? bank.delete(String(a.question_id)) : bank.add(String(a.question_id)));
-        localStorage.setItem(LOCAL_BANK, JSON.stringify([...bank]));
-        return;
+        d.bank = [...bank];
+        d.attempts.unshift({ id: Date.now(), mode, title, total: answers.length, correct: answers.filter(a => a.correct).length,
+          created_at: new Date().toISOString(),
+          answers: answers.map(a => ({ question_id: String(a.question_id), chosen: a.chosen, is_correct: a.correct, seconds: a.seconds })) });
+        d.attempts = d.attempts.slice(0, 100);
+        demo.save(d); return d.attempts[0].id;
       }
-      const { error } = await db.rpc("student_submit", { p_token: s.token, p_mode: mode,
+      return await rpc("student_submit", { p_mode: mode, p_title: title,
         p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
-      if (error) throw new Error(error.message);
     },
     async wrongBank() {
-      const s = this.get(); const db = client();
-      if (!db || s.demo) return JSON.parse(localStorage.getItem(LOCAL_BANK) || "[]");
-      const { data, error } = await db.rpc("student_wrong_bank", { p_token: s.token });
-      if (error) throw new Error(error.message);
-      return data.map(String);
+      if (useDemo()) return demoData().bank.map(String);
+      return (await rpc("student_wrong_bank")).map(String);
+    },
+    async attempts() {
+      if (useDemo()) return demoData().attempts.map(({ answers, ...a }) => a);
+      return await rpc("student_attempts");
+    },
+    async attemptAnswers(id) {
+      if (useDemo()) return (demoData().attempts.find(a => a.id === id) || { answers: [] }).answers;
+      return (await rpc("student_attempt_answers", { p_attempt_id: id })).map(a => ({ ...a, question_id: String(a.question_id) }));
+    },
+    // صفوف {subject, category, skill, answered, correct} لتحليلات الطالب
+    async stats(byId) {
+      if (useDemo()) {
+        const rows = [];
+        for (const at of demoData().attempts) for (const a of at.answers) {
+          const q = byId[a.question_id]; if (!q) continue;
+          rows.push({ subject: q.subject, category: catOf(q), skill: skillOf(q), answered: 1, correct: a.is_correct ? 1 : 0 });
+        }
+        return rows;
+      }
+      return await rpc("student_stats");
+    },
+    async stars() {
+      if (useDemo()) return demoData().stars.map(String);
+      return (await rpc("student_stars")).map(String);
+    },
+    async toggleStar(qid) {
+      if (useDemo()) {
+        const d = demoData(); const i = d.stars.indexOf(String(qid));
+        if (i >= 0) d.stars.splice(i, 1); else d.stars.push(String(qid));
+        demo.save(d); return i < 0;
+      }
+      return await rpc("student_toggle_star", { p_question_id: Number(qid) });
+    },
+    async report(qid, message) {
+      if (!String(message || "").trim()) throw new Error("اكتب وصف المشكلة");
+      if (useDemo()) { const d = demoData(); d.reports.push({ qid, message }); demo.save(d); return; }
+      await rpc("student_report", { p_question_id: Number(qid), p_message: message });
     }
   };
 
