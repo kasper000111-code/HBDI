@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>التدريب على اختبار التحصيلي</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>التدريب على اختبار التحصيلي</h1>
+    <p class="muted center">رياضيات · فيزياء · كيمياء · أحياء</p>
+  </header>
+
+  <!-- صفحة البداية -->
+  <section class="card" id="startPage">
+    <div id="sampleNotice" class="notice hidden">الموقع يعمل الآن على أسئلة تجريبية. بعد ربط قاعدة البيانات ستظهر الأسئلة التي تضيفها من صفحة الإدارة.</div>
+    <h2>اختر المواد</h2>
+    <div class="chips" id="subjectChips"></div>
+    <label class="field"><span>عدد الأسئلة</span>
+      <select id="countSel">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">كل الأسئلة</option>
+      </select>
+    </label>
+    <p class="muted" id="availText" style="margin-top:8px"></p>
+    <div class="row">
+      <button id="startBtn" type="button">ابدأ التدريب</button>
+      <button id="continueBtn" class="secondary hidden" type="button">أكمل التدريب السابق</button>
+    </div>
+    <div class="error" id="startErr"></div>
+  </section>
+
+  <!-- صفحة الأسئلة -->
+  <section class="card hidden" id="quizPage">
+    <div class="row space" style="margin-top:0">
+      <span class="badge" id="subjBadge"></span>
+      <span class="muted" id="whereAmI"></span>
+    </div>
+    <div class="progressBar"><div class="progressFill" id="progressFill"></div></div>
+    <div class="qtext" id="qText"></div>
+    <img class="qimg hidden" id="qImg" alt="صورة السؤال"/>
+    <div class="options" id="options"></div>
+    <div class="feedback hidden" id="feedback"></div>
+    <div class="row space">
+      <button class="secondary" id="prevBtn" type="button">السابق</button>
+      <button class="secondary" id="quitBtn" type="button">إنهاء وعرض النتيجة</button>
+      <button id="nextBtn" type="button">التالي</button>
+    </div>
+  </section>
+
+  <!-- صفحة النتيجة -->
+  <section class="hidden" id="resultsPage">
+    <div class="card">
+      <h2 class="center">نتيجتك</h2>
+      <div class="score" id="totalScore"></div>
+      <p class="muted center" id="totalDetail"></p>
+      <div class="bars" id="bars"></div>
+      <div class="row noPrint">
+        <button id="retryWrongBtn" type="button">أعد الأسئلة الخاطئة</button>
+        <button class="secondary" id="newBtn" type="button">تدريب جديد</button>
+        <button class="secondary" id="printBtn" type="button">طباعة</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>مراجعة الأخطاء</h2>
+      <div id="reviewList"></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="sample-questions.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const T = window.Tahsili;
+  const $ = id => document.getElementById(id);
+  const STORAGE_KEY = "tahsili_session_v1";
+  const COLORS = { math: "var(--math)", physics: "var(--physics)", chemistry: "var(--chemistry)", biology: "var(--biology)" };
+
+  let bank = [];        // كل الأسئلة
+  let session = null;   // { ids: [...], answers: {id: letter}, idx }
+  let byId = {};
+
+  function show(page) {
+    ["startPage", "quizPage", "resultsPage"].forEach(p => $(p).classList.toggle("hidden", p !== page));
+    window.scrollTo(0, 0);
+  }
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)); }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function chosenSubjects() { return Array.from(document.querySelectorAll('#subjectChips input:checked')).map(i => i.value); }
+
+  function renderChips() {
+    $("subjectChips").innerHTML = Object.entries(T.SUBJECTS).map(([k, name]) => {
+      const n = bank.filter(q => q.subject === k).length;
+      return `<label class="chip"><input type="checkbox" value="${k}" checked/> ${name} <span class="muted">(${n})</span></label>`;
+    }).join("");
+    $("subjectChips").addEventListener("change", updateAvail);
+    updateAvail();
+  }
+  function updateAvail() {
+    const subs = chosenSubjects();
+    const n = bank.filter(q => subs.includes(q.subject)).length;
+    $("availText").textContent = `عدد الأسئلة المتاحة في المواد المختارة: ${n}`;
+  }
+
+  function startNew(ids) {
+    session = { ids, answers: {}, idx: 0 };
+    save();
+    show("quizPage");
+    renderQuestion();
+  }
+
+  $("startBtn").onclick = () => {
+    $("startErr").textContent = "";
+    const subs = chosenSubjects();
+    if (!subs.length) { $("startErr").textContent = "اختر مادة واحدة على الأقل."; return; }
+    let pool = shuffle(bank.filter(q => subs.includes(q.subject)));
+    if (!pool.length) { $("startErr").textContent = "لا توجد أسئلة في المواد المختارة بعد."; return; }
+    const count = Number($("countSel").value);
+    if (count) pool = pool.slice(0, count);
+    startNew(pool.map(q => String(q.id)));
+  };
+
+  $("continueBtn").onclick = () => { show("quizPage"); renderQuestion(); };
+
+  function renderQuestion() {
+    const id = session.ids[session.idx];
+    const q = byId[id];
+    const total = session.ids.length;
+    $("whereAmI").textContent = `السؤال ${session.idx + 1} من ${total}`;
+    $("progressFill").style.width = `${(Object.keys(session.answers).length / total) * 100}%`;
+    $("subjBadge").textContent = T.SUBJECTS[q.subject];
+    $("subjBadge").className = "badge " + q.subject;
+    $("qText").textContent = q.text || "";
+    $("qText").classList.toggle("hidden", !q.text);
+    $("qImg").classList.toggle("hidden", !q.image_url);
+    if (q.image_url) $("qImg").src = q.image_url; else $("qImg").removeAttribute("src");
+
+    const picked = session.answers[id];
+    $("options").innerHTML = ["a", "b", "c", "d"].map(l => {
+      const txt = q["option_" + l];
+      let cls = "opt";
+      if (picked) { if (l === q.correct) cls += " correct"; else if (l === picked) cls += " wrong"; }
+      return `<button type="button" class="${cls}" data-l="${l}" ${picked ? "disabled" : ""}>
+        <span class="letter">${T.LETTERS[l]}</span><span>${T.escapeHtml(txt || "")}</span></button>`;
+    }).join("");
+    $("options").querySelectorAll(".opt").forEach(b => b.onclick = () => answer(b.dataset.l));
+
+    const fb = $("feedback");
+    if (picked) {
+      const ok = picked === q.correct;
+      fb.className = "feedback " + (ok ? "ok" : "bad");
+      fb.innerHTML = (ok ? "إجابة صحيحة ✔" : `إجابة خاطئة ✘ — الصحيحة: (${T.LETTERS[q.correct]})`) +
+        (q.explanation ? `<div class="muted" style="margin-top:6px">${T.escapeHtml(q.explanation)}</div>` : "");
+    } else fb.className = "feedback hidden";
+
+    $("prevBtn").disabled = session.idx === 0;
+    $("nextBtn").textContent = session.idx === total - 1 ? "عرض النتيجة" : "التالي";
+  }
+
+  function answer(letter) {
+    const id = session.ids[session.idx];
+    if (session.answers[id]) return;
+    session.answers[id] = letter;
+    save();
+    renderQuestion();
+  }
+
+  $("prevBtn").onclick = () => { if (session.idx > 0) { session.idx--; save(); renderQuestion(); } };
+  $("nextBtn").onclick = () => {
+    if (session.idx < session.ids.length - 1) { session.idx++; save(); renderQuestion(); }
+    else showResults();
+  };
+  $("quitBtn").onclick = showResults;
+
+  function showResults() {
+    const stats = {};
+    let right = 0, answered = 0;
+    const wrong = [];
+    for (const id of session.ids) {
+      const q = byId[id];
+      const s = stats[q.subject] ||= { right: 0, total: 0 };
+      s.total++;
+      const a = session.answers[id];
+      if (a) answered++;
+      if (a === q.correct) { s.right++; right++; } else wrong.push({ q, a });
+    }
+    const total = session.ids.length;
+    $("totalScore").textContent = Math.round((right / total) * 100) + "%";
+    $("totalDetail").textContent = `${right} صحيحة من ${total} سؤال` + (answered < total ? ` (لم تُجب على ${total - answered})` : "");
+    $("bars").innerHTML = Object.keys(T.SUBJECTS).filter(k => stats[k]).map(k => {
+      const s = stats[k], pct = Math.round((s.right / s.total) * 100);
+      return `<div class="bar"><b>${T.SUBJECTS[k]}</b>
+        <div class="track"><div class="fill" style="width:${pct}%;background:${COLORS[k]}"></div></div>
+        <span>${pct}% (${s.right}/${s.total})</span></div>`;
+    }).join("");
+    $("reviewList").innerHTML = wrong.length ? wrong.map(({ q, a }) => `
+      <div class="review">
+        <span class="badge ${q.subject}">${T.SUBJECTS[q.subject]}</span>
+        ${q.text ? `<div class="qtext" style="font-size:17px">${T.escapeHtml(q.text)}</div>` : ""}
+        ${q.image_url ? `<img class="qimg" src="${T.escapeHtml(q.image_url)}" alt="صورة السؤال"/>` : ""}
+        <div>إجابتك: <b>${a ? T.LETTERS[a] + (q["option_" + a] ? " — " + T.escapeHtml(q["option_" + a]) : "") : "لم تُجب"}</b></div>
+        <div>الصحيحة: <b style="color:#86efac">${T.LETTERS[q.correct]}${q["option_" + q.correct] ? " — " + T.escapeHtml(q["option_" + q.correct]) : ""}</b></div>
+        ${q.explanation ? `<div class="muted">${T.escapeHtml(q.explanation)}</div>` : ""}
+      </div>`).join("") : `<p class="success">لا توجد أخطاء. أحسنت!</p>`;
+    $("retryWrongBtn").disabled = !wrong.length;
+    $("retryWrongBtn").onclick = () => startNew(shuffle(wrong.map(w => String(w.q.id))));
+    show("resultsPage");
+  }
+
+  $("newBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); session = null; $("continueBtn").classList.add("hidden"); show("startPage"); };
+  $("printBtn").onclick = () => window.print();
+
+  async function init() {
+    try {
+      const { source, questions } = await T.loadQuestions();
+      bank = questions;
+      $("sampleNotice").classList.toggle("hidden", source !== "sample");
+    } catch (e) {
+      $("startErr").textContent = "تعذر تحميل الأسئلة: " + (e.message || e);
+      bank = [];
+    }
+    byId = Object.fromEntries(bank.map(q => [String(q.id), q]));
+    renderChips();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && saved.ids && saved.ids.every(id => byId[id])) {
+        session = saved;
+        $("continueBtn").classList.remove("hidden");
+      }
+    } catch {}
+  }
+  init();
+})();
+</script>
+</body>
+</html>
