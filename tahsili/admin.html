@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <title>إدارة الأسئلة — منصة النجم</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brandHead"><img src="logo.svg" alt=""/><h1>منصة النجم</h1></div>
+    <h2 style="text-align:center;margin:6px 0 0">إدارة الأسئلة</h2>
+    <p class="muted center"><a href="index.html" >صفحة الطلاب</a> · <a href="counselor.html" >دخول الموجه</a></p>
+  </header>
+
+  <div id="notConfigured" class="notice hidden">
+    قاعدة البيانات غير مربوطة بعد. يمكنك تجربة قراءة ملف الإكسل ومعاينته، لكن الحفظ يحتاج تعبئة <b>config.js</b> (راجع README).
+  </div>
+
+  <!-- تسجيل الدخول -->
+  <section class="card hidden" id="loginCard">
+    <h2>تسجيل الدخول</h2>
+    <label class="field"><span>البريد</span><input type="email" id="email" autocomplete="username"/></label>
+    <label class="field"><span>كلمة المرور</span><input type="password" id="password" autocomplete="current-password"/></label>
+    <div class="row"><button id="loginBtn" type="button">دخول</button></div>
+    <div class="error" id="loginErr"></div>
+  </section>
+
+  <section id="adminArea" class="hidden">
+    <div class="row space noPrint" style="margin:0 0 16px">
+      <span class="muted" id="whoami"></span>
+      <button class="secondary" id="logoutBtn" type="button">تسجيل الخروج</button>
+    </div>
+    <div class="tabs">
+      <button type="button" data-tab="excelTab" class="active">رفع ملف إكسل</button>
+      <button type="button" data-tab="pasteTab">لصق نص (تيليجرام)</button>
+      <button type="button" data-tab="manualTab">كتابة سؤال</button>
+      <button type="button" data-tab="imageTab">سؤال بصورة</button>
+      <button type="button" data-tab="listTab">الأسئلة الحالية</button>
+      <button type="button" data-tab="reportsTab">بلاغات الطلاب <span id="repCount"></span></button>
+    </div>
+
+    <!-- إكسل -->
+    <div class="card tab" id="excelTab">
+      <h2>رفع ملف إكسل</h2>
+      <p><a class="btn secondary" href="questions-template.xlsx" download>⬇️ تحميل قالب الأسئلة</a></p>
+      <p class="muted" style="margin-top:8px">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر.
+        وعمودا «الكتاب» (مثل كيمياء 2) و«الصعوبة» (سهلة/متوسطة/صعبة) اختياريان، ويمكن تسمية الورقة باسم الكتاب.
+        <b>عمود المادة اختياري:</b> إذا تركته فارغًا تُعرف المادة من اسم الورقة (مثل ورقة باسم «كيمياء») أو من نص السؤال، وتستطيع تعديلها في المعاينة قبل الحفظ.
+        تُقرأ كل أوراق الملف، وإذا كان السؤال وخياراته في خلية واحدة يُفصل تلقائيًا.</p>
+      <label class="field"><span>⬆️ ملف الأسئلة (xlsx أو csv)</span><input type="file" id="excelFile" accept=".xlsx,.xls,.csv"/></label>
+      <div id="excelImport"></div>
+    </div>
+
+    <!-- لصق نص -->
+    <div class="card tab hidden" id="pasteTab">
+      <h2>لصق أسئلة من تيليجرام أو أي نص</h2>
+      <p class="muted">انسخ الرسائل من تيليجرام (حدّدها ثم نسخ) والصقها هنا. يفهم الموقع الشكل التالي، والإجابة إما سطر «الإجابة: ب» أو علامة ✅ بجانب الخيار الصحيح:</p>
+      <pre class="notice" style="white-space:pre-wrap;margin-top:8px;font-family:inherit">كيمياء
+1) العدد الذري لعنصر الكربون هو:
+أ) 12
+ب) 6
+ج) 8
+د) 14
+الإجابة: ب
+الشرح: (اختياري)</pre>
+      <p class="muted">سطر باسم المادة (مثل «كيمياء») أو الكتاب (مثل «كيمياء 2» أو «علم البيئة») يطبقه على الأسئلة بعده، وبدونه تُعرف المادة من نص السؤال. ويمكن إضافة سطر «الصعوبة: سهلة / متوسطة / صعبة».</p>
+      <label class="field"><span>النص</span><textarea id="pasteText" rows="12" placeholder="الصق الأسئلة هنا…"></textarea></label>
+      <label class="field"><span>المصدر (اختياري)</span><input type="text" id="pasteSource" placeholder="مثل: تجميعات 1447"/></label>
+      <div class="row"><button type="button" id="pasteParse">تحليل النص</button></div>
+      <div id="pasteImport"></div>
+    </div>
+
+    <!-- يدوي -->
+    <div class="card tab hidden" id="manualTab">
+      <h2>كتابة سؤال</h2>
+      <form id="manualForm">
+        <label class="field"><span>المادة</span><select name="subject" class="subjSel" required></select></label>
+        <div class="grid2">
+          <label class="field"><span>الكتاب</span><select name="book" class="bookSel"></select></label>
+          <label class="field"><span>الصعوبة</span><select name="difficulty" class="diffSel"></select></label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>التصنيف</span><input type="text" name="category" list="catList" placeholder="مثل: جبر"/></label>
+          <label class="field"><span>المهارة</span><input type="text" name="skill" list="skillList" placeholder="مثل: حل المعادلات"/></label>
+        </div>
+        <label class="field"><span>نص السؤال</span><textarea name="text" required></textarea></label>
+        <div class="grid2">
+          <label class="field"><span>الخيار أ</span><input type="text" name="option_a" required/></label>
+          <label class="field"><span>الخيار ب</span><input type="text" name="option_b" required/></label>
+          <label class="field"><span>الخيار ج</span><input type="text" name="option_c" required/></label>
+          <label class="field"><span>الخيار د</span><input type="text" name="option_d" required/></label>
+        </div>
+        <label class="field"><span>الإجابة الصحيحة</span><select name="correct" class="ansSel" required></select></label>
+        <label class="field"><span>الشرح (اختياري)</span><textarea name="explanation"></textarea></label>
+        <label class="field"><span>المصدر (اختياري)</span><input type="text" name="source"/></label>
+        <div class="row"><button type="submit" class="needsDb">حفظ السؤال</button></div>
+        <div id="manualMsg"></div>
+      </form>
+    </div>
+
+    <!-- صورة -->
+    <div class="card tab hidden" id="imageTab">
+      <h2>سؤال بصورة</h2>
+      <p class="muted">ارفع صورة السؤال (مع خياراته). تظهر الصورة للطالب كما هي ويختار أ أو ب أو ج أو د. كتابة نص الخيارات اختيارية.</p>
+      <form id="imageForm">
+        <label class="field"><span>المادة</span><select name="subject" class="subjSel" required></select></label>
+        <div class="grid2">
+          <label class="field"><span>الكتاب</span><select name="book" class="bookSel"></select></label>
+          <label class="field"><span>الصعوبة</span><select name="difficulty" class="diffSel"></select></label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>التصنيف</span><input type="text" name="category" list="catList" placeholder="مثل: جبر"/></label>
+          <label class="field"><span>المهارة</span><input type="text" name="skill" list="skillList" placeholder="مثل: حل المعادلات"/></label>
+        </div>
+        <label class="field"><span>صورة السؤال</span><input type="file" name="image" accept="image/*" required/></label>
+        <img id="imgPreview" class="qimg hidden" alt="معاينة"/>
+        <label class="field"><span>الإجابة الصحيحة</span><select name="correct" class="ansSel" required></select></label>
+        <details style="margin-top:12px"><summary class="muted">نص الخيارات (اختياري)</summary>
+          <div class="grid2">
+            <label class="field"><span>أ</span><input type="text" name="option_a"/></label>
+            <label class="field"><span>ب</span><input type="text" name="option_b"/></label>
+            <label class="field"><span>ج</span><input type="text" name="option_c"/></label>
+            <label class="field"><span>د</span><input type="text" name="option_d"/></label>
+          </div>
+        </details>
+        <label class="field"><span>نص مرافق (اختياري)</span><input type="text" name="text"/></label>
+        <label class="field"><span>الشرح (اختياري)</span><textarea name="explanation"></textarea></label>
+        <label class="field"><span>المصدر (اختياري)</span><input type="text" name="source"/></label>
+        <div class="row"><button type="submit" class="needsDb">رفع وحفظ</button></div>
+        <div id="imageMsg"></div>
+      </form>
+    </div>
+
+    <!-- البلاغات -->
+    <div class="card tab hidden" id="reportsTab">
+      <h2>بلاغات الطلاب عن الأسئلة</h2>
+      <div class="row" style="margin-top:0">
+        <select id="repFilter" style="max-width:220px"><option value="open">غير المحلولة</option><option value="all">الكل</option></select>
+        <button class="secondary" id="repRefresh" type="button">تحديث</button>
+      </div>
+      <div id="repList" style="margin-top:12px"></div>
+    </div>
+
+    <!-- القائمة -->
+    <div class="card tab hidden" id="listTab">
+      <h2>الأسئلة الحالية</h2>
+      <div class="row" style="margin-top:0">
+        <select id="listSubject" style="max-width:220px"><option value="">كل المواد</option></select>
+        <button class="secondary" id="refreshBtn" type="button">تحديث</button>
+        <span class="muted" id="listCount"></span>
+      </div>
+      <div style="overflow:auto;margin-top:12px"><table id="listTable"></table></div>
+    </div>
+  </section>
+</div>
+
+<datalist id="catList"></datalist><datalist id="skillList"></datalist>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const T = window.Tahsili;
+  const $ = id => document.getElementById(id);
+  const db = T.client();
+  const esc = T.escapeHtml;
+  const msg = (el, text, ok) => { $(el).className = ok ? "success" : "error"; $(el).textContent = text; };
+
+  // تعبئة القوائم
+  document.querySelectorAll(".subjSel").forEach(s => s.innerHTML = Object.entries(T.SUBJECTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
+  const fillBooks = form => { const sel = form.querySelector(".bookSel"); const sub = form.querySelector(".subjSel").value;
+    sel.innerHTML = `<option value="">— بدون —</option>` + (T.BOOKS[sub] || []).map(x => `<option>${x}</option>`).join(""); };
+  document.querySelectorAll(".diffSel").forEach(s => s.innerHTML = `<option value="">— بدون —</option>` + Object.entries(T.DIFFICULTY).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
+  document.querySelectorAll("form").forEach(f => { const ss = f.querySelector(".subjSel"); if (ss && f.querySelector(".bookSel")) { fillBooks(f); ss.addEventListener("change", () => fillBooks(f)); } });
+  document.querySelectorAll(".ansSel").forEach(s => s.innerHTML = Object.entries(T.LETTERS).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
+  $("listSubject").innerHTML += Object.entries(T.SUBJECTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+
+  // التبويبات
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== b.dataset.tab));
+    if (b.dataset.tab === "listTab") loadList();
+    if (b.dataset.tab === "reportsTab") loadReports();
+  });
+
+  // ---------- الدخول ----------
+  async function refreshAuth() {
+    if (!db) {
+      $("notConfigured").classList.remove("hidden");
+      $("adminArea").classList.remove("hidden");
+      $("logoutBtn").classList.add("hidden");
+      document.querySelectorAll(".needsDb").forEach(b => b.disabled = true);
+      return;
+    }
+    const { data: { session } } = await db.auth.getSession();
+    $("loginCard").classList.toggle("hidden", !!session);
+    $("adminArea").classList.toggle("hidden", !session);
+    if (session) $("whoami").textContent = "مسجل باسم: " + session.user.email;
+  }
+  $("loginBtn").onclick = async () => {
+    $("loginErr").textContent = "";
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    if (error) $("loginErr").textContent = "تعذر الدخول: " + error.message;
+    refreshAuth();
+  };
+  $("logoutBtn").onclick = async () => { await db.auth.signOut(); refreshAuth(); };
+
+  // ---------- الإكسل ----------
+  const HEADER_MAP = {
+    subject: ["المادة", "مادة", "subject"],
+    category: ["التصنيف", "تصنيف", "الوحدة", "category"],
+    skill: ["المهارة", "مهارة", "skill"],
+    text: ["السؤال", "نص السؤال", "سؤال", "question", "text"],
+    option_a: ["أ", "ا", "الخيار أ", "a", "option_a"],
+    option_b: ["ب", "الخيار ب", "b", "option_b"],
+    option_c: ["ج", "الخيار ج", "c", "option_c"],
+    option_d: ["د", "الخيار د", "d", "option_d"],
+    correct: ["الإجابة", "الاجابة", "الإجابة الصحيحة", "الاجابة الصحيحة", "answer", "correct"],
+    explanation: ["الشرح", "شرح", "التفسير", "explanation"],
+    source: ["المصدر", "مصدر", "source"],
+    book: ["الكتاب", "كتاب", "المقرر", "مقرر", "book"],
+    difficulty: ["الصعوبة", "مستوى الصعوبة", "المستوى", "difficulty"]
+  };
+  function fieldFor(header) {
+    const h = String(header).trim().toLowerCase();
+    for (const [f, names] of Object.entries(HEADER_MAP)) if (names.some(n => n.toLowerCase() === h)) return f;
+    return null;
+  }
+
+  function validate(q) {
+    const errors = [];
+    if (!q.subject) errors.push("حدد المادة");
+    if (!q.correct) errors.push("حدد الإجابة");
+    if (!q.text) errors.push("نص السؤال فارغ");
+    if (q.book && q.subject && !T.BOOKS[q.subject].includes(q.book)) errors.push("الكتاب لا يتبع المادة");
+    ["a", "b", "c", "d"].forEach(l => { if (!q["option_" + l]) errors.push("الخيار " + T.LETTERS[l] + " فارغ"); });
+    return errors;
+  }
+  const clean = q => ({ subject: q.subject, category: q.category || null, skill: q.skill || null, text: q.text || null,
+    option_a: q.option_a || null, option_b: q.option_b || null, option_c: q.option_c || null, option_d: q.option_d || null,
+    correct: q.correct, explanation: q.explanation || null, source: q.source || null,
+    book: q.book || null, difficulty: q.difficulty || null });
+
+  // يحوّل صفوف ورقة إكسل إلى أسئلة. sheetSubject: المادة المستنتجة من اسم الورقة
+  function parseRows(rows, sheetSubject, sheetName, sheetBook) {
+    const items = [];
+    rows.forEach((row, i) => {
+      const q = {};
+      for (const [k, v] of Object.entries(row)) { const f = fieldFor(k); if (f) q[f] = String(v ?? "").trim(); }
+      if (!Object.values(q).some(v => v)) return;   // صف فارغ
+      // السؤال وخياراته في خلية واحدة؟
+      if (q.text && !q.option_a && /\n/.test(q.text)) {
+        const p = T.parseQuestionText(q.text)[0];
+        if (p) Object.assign(q, { text: p.text, option_a: p.option_a, option_b: p.option_b, option_c: p.option_c, option_d: p.option_d,
+          correct: q.correct || (p.correct ? T.LETTERS[p.correct] : ""), explanation: q.explanation || p.explanation || "" });
+      }
+      const bk = T.normalizeBook(q.book) || (q.book ? null : sheetBook);
+      let subject = T.normalizeSubject(q.subject) || (bk && bk.subject), guessed = false;
+      if (!subject && sheetSubject) subject = sheetSubject;
+      if (!subject) { subject = T.guessSubject([q.text, q.option_a, q.option_b, q.option_c, q.option_d].join(" ")); guessed = true; }
+      items.push({ where: (sheetName ? sheetName + " / " : "") + "صف " + (i + 2), guessed,
+        q: { ...q, subject, correct: T.normalizeAnswer(q.correct), book: bk && bk.subject === subject ? bk.book : null,
+             difficulty: T.normalizeDifficulty(q.difficulty) } });
+    });
+    return items;
+  }
+  window.__parseRows = parseRows; // للاختبار
+
+  // معاينة قابلة للتعديل (المادة والإجابة) ثم حفظ — للإكسل وللصق النص
+  function importPreview(box, items, onDone) {
+    const subjOpts = sel => `<option value="">؟</option>` + Object.entries(T.SUBJECTS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v}</option>`).join("");
+    const bookOpts = (sub, sel) => `<option value="">—</option>` + (T.BOOKS[sub] || []).map(b => `<option ${b === sel ? "selected" : ""}>${b}</option>`).join("");
+    const diffOpts = sel => `<option value="">—</option>` + Object.entries(T.DIFFICULTY).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v}</option>`).join("");
+    const ansOpts = sel => `<option value="">؟</option>` + Object.entries(T.LETTERS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v}</option>`).join("");
+    const draw = () => {
+      items.forEach(it => it.errors = validate(it.q));
+      const good = items.filter(it => !it.errors.length);
+      const bySub = Object.keys(T.SUBJECTS).map(k => `${T.SUBJECTS[k]}: <b>${good.filter(it => it.q.subject === k).length}</b>`).join(" · ");
+      box.innerHTML = `
+        <div class="notice" style="margin-top:14px">عدد الأسئلة: <b>${items.length}</b> · جاهزة للحفظ: <b class="lv-strong">${good.length}</b> · تحتاج تعديل: <b class="lv-weak">${items.length - good.length}</b><br>${bySub}
+          ${items.some(it => it.guessed) ? `<br><span class="muted">المادة المعلّمة بـ ✳ عُرفت تلقائيًا من نص السؤال، راجعها.</span>` : ""}</div>
+        <div style="overflow:auto;max-height:480px;margin-top:10px"><table>
+          <tr><th>#</th><th>المادة</th><th>الكتاب</th><th>الصعوبة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>
+          ${items.map((it, i) => `<tr style="${it.errors.length ? "background:#fdecec" : ""}">
+            <td class="muted" style="white-space:nowrap">${esc(it.where)}</td>
+            <td style="white-space:nowrap"><select data-i="${i}" data-k="subject" style="width:auto;padding:4px">${subjOpts(it.q.subject)}</select>${it.guessed && it.q.subject ? " ✳" : ""}</td>
+            <td><select data-i="${i}" data-k="book" style="width:auto;padding:4px">${bookOpts(it.q.subject, it.q.book)}</select></td>
+            <td><select data-i="${i}" data-k="difficulty" style="width:auto;padding:4px">${diffOpts(it.q.difficulty)}</select></td>
+            <td>${esc(it.q.text)}</td><td>${esc(it.q.option_a)}</td><td>${esc(it.q.option_b)}</td><td>${esc(it.q.option_c)}</td><td>${esc(it.q.option_d)}</td>
+            <td><select data-i="${i}" data-k="correct" style="width:auto;padding:4px">${ansOpts(it.q.correct)}</select></td>
+            <td class="lv-weak" style="font-size:13px">${esc(it.errors.join("، "))}</td></tr>`).join("")}
+        </table></div>
+        <div class="row"><button type="button" class="imSave" ${!db || !good.length ? "disabled" : ""}>حفظ ${good.length} سؤال</button>
+          <button type="button" class="secondary imCancel">إلغاء</button></div>
+        <div class="imMsg"></div>`;
+      box.querySelectorAll("select[data-i]").forEach(sel => sel.onchange = () => {
+        const it = items[sel.dataset.i]; it.q[sel.dataset.k] = sel.value || null;
+        if (sel.dataset.k === "subject") { it.guessed = false; if (it.q.book && !(T.BOOKS[it.q.subject] || []).includes(it.q.book)) it.q.book = null; }
+        draw();
+      });
+      box.querySelector(".imCancel").onclick = () => { box.innerHTML = ""; onDone && onDone(); };
+      box.querySelector(".imSave").onclick = async () => {
+        const rows = items.filter(it => !it.errors.length).map(it => clean(it.q));
+        box.querySelector(".imSave").disabled = true;
+        const m = box.querySelector(".imMsg");
+        for (let i = 0; i < rows.length; i += 500) {
+          const { error } = await db.from("questions").insert(rows.slice(i, i + 500));
+          if (error) { m.className = "error"; m.textContent = `توقف الحفظ بعد ${i} سؤال: ${error.message}`; return; }
+        }
+        const left = items.filter(it => it.errors.length);
+        items.splice(0, items.length, ...left);
+        if (left.length) { draw(); const m2 = box.querySelector(".imMsg"); m2.className = "success"; m2.textContent = `تم حفظ ${rows.length} سؤال. بقي ${left.length} يحتاج تعديل.`; }
+        else { box.innerHTML = `<p class="success" style="margin-top:12px">تم حفظ ${rows.length} سؤال ✔</p>`; onDone && onDone(); }
+      };
+    };
+    draw();
+  }
+
+  $("excelFile").onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const wb = XLSX.read(await file.arrayBuffer());
+    let items = [];
+    for (const name of wb.SheetNames) {
+      if (/تعليمات|instructions/i.test(name)) continue;
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "", raw: false });
+      const sb = T.normalizeBook(name);
+      items = items.concat(parseRows(rows, sb ? sb.subject : T.normalizeSubject(name), wb.SheetNames.length > 1 ? name : "", sb));
+    }
+    if (!items.length) { $("excelImport").innerHTML = `<p class="error">لم أجد أسئلة في الملف. تأكد أن الصف الأول فيه أسماء الأعمدة (السؤال، أ، ب، ج، د، الإجابة…).</p>`; return; }
+    importPreview($("excelImport"), items, () => { $("excelFile").value = ""; });
+  };
+
+  $("pasteParse").onclick = () => {
+    const src = $("pasteSource").value.trim() || null;
+    const items = T.parseQuestionText($("pasteText").value).map((q, i) => ({ where: String(i + 1), guessed: q.guessed, q: { ...q, source: src } }));
+    if (!items.length) { $("pasteImport").innerHTML = `<p class="error">لم أتعرف على أسئلة في النص. تأكد أن كل خيار في سطر يبدأ بـ أ) ب) ج) د).</p>`; return; }
+    importPreview($("pasteImport"), items, () => { $("pasteText").value = ""; });
+  };
+
+  // ---------- يدوي ----------
+  function formData(form) {
+    const o = {};
+    new FormData(form).forEach((v, k) => { if (typeof v === "string") o[k] = v.trim() || null; });
+    return o;
+  }
+  $("manualForm").onsubmit = async e => {
+    e.preventDefault();
+    const q = formData(e.target);
+    const { error } = await db.from("questions").insert(q);
+    if (error) return msg("manualMsg", "لم يُحفظ: " + error.message);
+    msg("manualMsg", "تم حفظ السؤال.", true);
+    const subject = q.subject; e.target.reset(); e.target.subject.value = subject; fillBooks(e.target);
+  };
+
+  // ---------- صورة ----------
+  $("imageForm").image.onchange = e => {
+    const f = e.target.files[0];
+    $("imgPreview").classList.toggle("hidden", !f);
+    if (f) $("imgPreview").src = URL.createObjectURL(f);
+  };
+  $("imageForm").onsubmit = async e => {
+    e.preventDefault();
+    const form = e.target;
+    const file = form.image.files[0];
+    const q = formData(form);
+    const ext = (file.name.split(".").pop() || "png").toLowerCase();
+    const path = `${q.subject}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    msg("imageMsg", "جارٍ الرفع...", true);
+    const up = await db.storage.from("question-images").upload(path, file, { contentType: file.type });
+    if (up.error) return msg("imageMsg", "تعذر رفع الصورة: " + up.error.message);
+    q.image_url = db.storage.from("question-images").getPublicUrl(path).data.publicUrl;
+    const { error } = await db.from("questions").insert(q);
+    if (error) return msg("imageMsg", "رُفعت الصورة لكن لم يُحفظ السؤال: " + error.message);
+    msg("imageMsg", "تم حفظ السؤال.", true);
+    const subject = q.subject; form.reset(); form.subject.value = subject; fillBooks(form); $("imgPreview").classList.add("hidden");
+  };
+
+  // ---------- القائمة ----------
+  async function loadList() {
+    if (!db) { $("listTable").innerHTML = ""; $("listCount").textContent = "قاعدة البيانات غير مربوطة."; return; }
+    let query = db.from("questions").select("*", { count: "exact" }).order("id", { ascending: false }).limit(200);
+    if ($("listSubject").value) query = query.eq("subject", $("listSubject").value);
+    const { data, error, count } = await query;
+    if (error) { $("listCount").textContent = error.message; return; }
+    $("listCount").textContent = `العدد: ${count}` + (count > 200 ? " (يظهر آخر 200)" : "");
+    $("listTable").innerHTML = `<tr><th>#</th><th>المادة</th><th>الكتاب</th><th>الصعوبة</th><th>التصنيف / المهارة</th><th>السؤال</th><th>الإجابة</th><th>المصدر</th><th></th></tr>` +
+      data.map(q => `<tr><td>${q.id}</td><td>${esc(T.SUBJECTS[q.subject])}</td><td>${esc(q.book || "")}</td><td>${esc(T.DIFFICULTY[q.difficulty] || "")}</td><td>${esc(q.category || "")}${q.skill ? " / " + esc(q.skill) : ""}</td>
+        <td>${q.image_url ? `<a href="${esc(q.image_url)}" target="_blank" style="color:var(--accent2)">[صورة]</a> ` : ""}${esc(q.text || "")}</td>
+        <td>${T.LETTERS[q.correct]}</td><td>${esc(q.source || "")}</td>
+        <td><button class="danger" data-del="${q.id}" type="button" style="padding:6px 12px">حذف</button></td></tr>`).join("");
+    $("listTable").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+      if (!confirm("حذف هذا السؤال؟")) return;
+      const { error } = await db.from("questions").delete().eq("id", b.dataset.del);
+      if (error) alert(error.message); else loadList();
+    });
+  }
+  $("refreshBtn").onclick = loadList;
+
+  // ---------- البلاغات ----------
+  async function loadReports() {
+    if (!db) { $("repList").innerHTML = `<p class="muted">قاعدة البيانات غير مربوطة.</p>`; return; }
+    let q = db.from("question_reports").select("id, message, resolved, created_at, question_id, questions(text, subject, image_url, correct, option_a, option_b, option_c, option_d), students(full_name, class_name)")
+      .order("created_at", { ascending: false }).limit(200);
+    if ($("repFilter").value === "open") q = q.eq("resolved", false);
+    const { data, error } = await q;
+    if (error) { $("repList").innerHTML = `<p class="error">${esc(error.message)}</p>`; return; }
+    $("repList").innerHTML = data.length ? data.map(r => { const Q = r.questions || {}; return `
+      <div class="review" style="${r.resolved ? "opacity:.6" : ""}">
+        <div class="row space" style="margin-top:0"><b>سؤال #${r.question_id} · ${esc(T.SUBJECTS[Q.subject] || "")}</b>
+          <span class="muted">${esc(r.students ? r.students.full_name + (r.students.class_name ? " (" + r.students.class_name + ")" : "") : "")} · ${new Date(r.created_at).toLocaleString("ar-SA")}</span></div>
+        <div class="notice" style="margin:8px 0">${esc(r.message)}</div>
+        <div>${esc(Q.text || "")} ${Q.image_url ? `<a href="${esc(Q.image_url)}" target="_blank">[صورة]</a>` : ""}</div>
+        <div class="muted">أ) ${esc(Q.option_a || "")} · ب) ${esc(Q.option_b || "")} · ج) ${esc(Q.option_c || "")} · د) ${esc(Q.option_d || "")} — الإجابة المسجلة: <b>${T.LETTERS[Q.correct] || "?"}</b></div>
+        <div class="row">
+          <button type="button" data-res="${r.id}" data-v="${!r.resolved}" style="padding:6px 12px">${r.resolved ? "إعادة فتح" : "تم الحل ✔"}</button>
+          <button type="button" class="danger" data-delq="${r.question_id}" style="padding:6px 12px">حذف السؤال</button>
+        </div>
+      </div>`; }).join("") : `<p class="muted">لا توجد بلاغات.</p>`;
+    $("repList").querySelectorAll("[data-res]").forEach(b => b.onclick = async () => {
+      const { error } = await db.from("question_reports").update({ resolved: b.dataset.v === "true" }).eq("id", b.dataset.res);
+      if (error) alert(error.message); else loadReports();
+    });
+    $("repList").querySelectorAll("[data-delq]").forEach(b => b.onclick = async () => {
+      if (!confirm("حذف السؤال نهائيًا مع بلاغاته ونتائجه؟")) return;
+      const { error } = await db.from("questions").delete().eq("id", b.dataset.delq);
+      if (error) alert(error.message); else loadReports();
+    });
+    const open = await db.from("question_reports").select("id", { count: "exact", head: true }).eq("resolved", false);
+    $("repCount").textContent = open.count ? `(${open.count})` : "";
+  }
+  $("repFilter").onchange = loadReports;
+  $("repRefresh").onclick = loadReports;
+  $("listSubject").onchange = loadList;
+
+  // اقتراحات التصنيف والمهارة من الأسئلة الموجودة
+  T.loadQuestions().then(({ questions }) => {
+    const uniq = k => [...new Set(questions.map(q => (q[k] || "").trim()).filter(Boolean))].sort();
+    $("catList").innerHTML = uniq("category").map(v => `<option value="${esc(v)}">`).join("");
+    $("skillList").innerHTML = uniq("skill").map(v => `<option value="${esc(v)}">`).join("");
+  }).catch(() => {});
+
+  refreshAuth();
+})();
+</script>
+</body>
+</html>

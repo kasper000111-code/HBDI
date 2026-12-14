@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <title>دخول الموجه — منصة النجم</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="wrap">
+  <header class="noPrint">
+    <div class="brandHead"><img src="logo.svg" alt=""/><h1>منصة النجم</h1></div>
+    <h2 style="text-align:center;margin:6px 0 0">دخول الموجه</h2>
+    <p class="muted center"><a href="index.html" >صفحة الطلاب</a> · <a href="admin.html" >إدارة الأسئلة</a></p>
+  </header>
+
+  <div id="notConfigured" class="notice hidden">قاعدة البيانات غير مربوطة بعد. عبّئ <b>config.js</b> كما في README لتعمل هذه الصفحة.</div>
+
+  <section class="card hidden" id="loginCard">
+    <h2>تسجيل دخول الموجه</h2>
+    <label class="field"><span>البريد</span><input type="email" id="email" autocomplete="username"/></label>
+    <label class="field"><span>كلمة المرور</span><input type="password" id="password" autocomplete="current-password"/></label>
+    <div class="row"><button id="loginBtn" type="button">دخول</button></div>
+    <div class="error" id="loginErr"></div>
+  </section>
+
+  <section id="area" class="hidden">
+    <div class="row space noPrint" style="margin:0 0 16px">
+      <span class="muted" id="whoami"></span>
+      <button class="secondary" id="logoutBtn" type="button">تسجيل الخروج</button>
+    </div>
+    <div class="tabs noPrint">
+      <button type="button" data-tab="studentsTab" class="active">الطلاب</button>
+      <button type="button" data-tab="addTab">إضافة طلاب (Excel)</button>
+      <button type="button" data-tab="reportTab" id="reportTabBtn">تقرير طالب</button>
+      <button type="button" data-tab="classTab">تحليل الفصل</button>
+    </div>
+
+    <!-- قائمة الطلاب -->
+    <div class="card tab noPrint" id="studentsTab">
+      <div class="row" style="margin-top:0;margin-bottom:14px">
+        <button type="button" id="goUpload">⬆️ رفع ملف الطلاب (Excel)</button>
+        <a class="btn secondary" href="students-template.xlsx" download>⬇️ قالب ملف الطلاب</a>
+        <button type="button" class="secondary" id="exportStudents">⬇️ تنزيل قائمة الطلاب</button>
+        <button type="button" class="secondary" id="resetClass">🔑 كلمات مرور جديدة لطلاب القائمة</button>
+      </div>
+      <div class="row" style="margin-top:0">
+        <select id="classFilter" style="max-width:200px"></select>
+        <input type="text" id="search" placeholder="بحث بالاسم أو الهوية" style="max-width:260px"/>
+        <span class="muted" id="studentCount"></span>
+      </div>
+      <div style="overflow:auto;margin-top:12px"><table id="studentsTable"></table></div>
+      <div id="studentsMsg"></div>
+    </div>
+
+    <!-- إضافة طلاب -->
+    <div class="tab hidden" id="addTab">
+      <div class="card noPrint">
+        <h2>إضافة طالب</h2>
+        <form id="addForm" class="grid2">
+          <label class="field"><span>رقم الهوية (10 أرقام)</span><input type="text" name="nid" inputmode="numeric" maxlength="10" required/></label>
+          <label class="field"><span>الاسم</span><input type="text" name="name" required/></label>
+          <label class="field"><span>الفصل</span><input type="text" name="cls" placeholder="مثل: 3/1"/></label>
+          <div class="field" style="align-self:end"><button type="submit">إضافة</button></div>
+        </form>
+      </div>
+      <div class="card noPrint">
+        <h2>إضافة كل الطلاب من ملف إكسل مرة واحدة</h2>
+        <p><a class="btn secondary" href="students-template.xlsx" download>⬇️ تحميل قالب الطلاب</a></p>
+        <p class="muted" style="margin-top:8px">الأعمدة: رقم الهوية، الاسم، الفصل. بعد الرفع يُنزَّل تلقائيًا ملف إكسل فيه رقم الهوية وكلمة المرور لكل طالب، وتظهر بطاقات للطباعة.</p>
+        <label class="field"><span>⬆️ ملف الطلاب</span><input type="file" id="studentsFile" accept=".xlsx,.xls,.csv"/></label>
+        <div id="bulkMsg"></div>
+      </div>
+      <div class="card" id="cardsCard" style="display:none">
+        <div class="row space noPrint" style="margin-top:0">
+          <h2 style="margin:0">بيانات الدخول الجديدة</h2>
+          <div class="row" style="margin:0">
+            <button type="button" class="secondary" id="downloadCards">تنزيل إكسل</button>
+            <button type="button" id="printCards">طباعة البطاقات</button>
+          </div>
+        </div>
+        <p class="muted noPrint">كلمات المرور تظهر هنا مرة واحدة فقط. اطبعها أو نزّلها قبل مغادرة الصفحة.</p>
+        <div class="loginCards" id="loginCards"></div>
+      </div>
+    </div>
+
+    <!-- تقرير طالب -->
+    <div class="tab hidden" id="reportTab">
+      <div class="card noPrint">
+        <label class="field" style="margin-top:0"><span>الطالب</span><select id="reportStudent"></select></label>
+        <div class="row">
+          <button type="button" id="printReport">طباعة التقرير</button>
+          <a class="btn secondary" id="waReport" target="_blank" rel="noopener">إرسال واتساب</a>
+          <a class="btn secondary" id="mailReport">إرسال بريد</a>
+          <button type="button" class="secondary" id="copyReport">نسخ</button>
+        </div>
+        <div id="reportMsg"></div>
+      </div>
+      <div class="card report" id="report"></div>
+    </div>
+
+    <!-- تحليل الفصل -->
+    <div class="tab hidden" id="classTab">
+      <div class="card noPrint">
+        <div class="row" style="margin-top:0">
+          <select id="classSel" style="max-width:220px"></select>
+          <button type="button" id="printClass">طباعة</button>
+        </div>
+      </div>
+      <div class="card report" id="classReport"></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const T = window.Tahsili;
+  const $ = id => document.getElementById(id);
+  const esc = T.escapeHtml;
+  const db = T.client();
+  const msg = (el, text, ok) => { $(el).className = ok ? "success" : "error"; $(el).textContent = text; };
+  const COLORS = { math: "var(--math)", physics: "var(--physics)", chemistry: "var(--chemistry)", biology: "var(--biology)" };
+  const MODE_NAMES = { practice: "تدريب", mock: "اختبار محاكاة", bank: "ملف الأخطاء" };
+
+  let students = [], stats = [], attempts = [];
+
+  // ---------- التبويبات ----------
+  function openTab(name) {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== name));
+    if (name === "reportTab") renderReport();
+    if (name === "classTab") renderClass();
+  }
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+
+  // ---------- الدخول ----------
+  async function refreshAuth() {
+    if (!db) { $("notConfigured").classList.remove("hidden"); return; }
+    const { data: { session } } = await db.auth.getSession();
+    $("loginCard").classList.toggle("hidden", !!session);
+    $("area").classList.toggle("hidden", !session);
+    if (session) { $("whoami").textContent = "مسجل باسم: " + session.user.email; await loadAll(); }
+  }
+  $("loginBtn").onclick = async () => {
+    $("loginErr").textContent = "";
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    if (error) $("loginErr").textContent = "تعذر الدخول: " + error.message;
+    refreshAuth();
+  };
+  $("logoutBtn").onclick = async () => { await db.auth.signOut(); refreshAuth(); };
+
+  // ---------- تحميل البيانات ----------
+  async function fetchAll(table, cols) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from(table).select(cols).range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  }
+  async function loadAll() {
+    try {
+      [students, stats, attempts] = await Promise.all([
+        fetchAll("students", "id, national_id, full_name, class_name, grade, city, school, created_at"),
+        fetchAll("student_skill_stats", "*"),
+        fetchAll("attempts", "student_id, mode, title, total, correct, created_at")
+      ]);
+    } catch (e) { msg("studentsMsg", "تعذر تحميل البيانات: " + e.message); return; }
+    students.sort((a, b) => (a.class_name || "").localeCompare(b.class_name || "") || a.full_name.localeCompare(b.full_name));
+    const classes = [...new Set(students.map(s => s.class_name).filter(Boolean))].sort();
+    const opts = `<option value="">كل الفصول</option>` + classes.map(c => `<option>${esc(c)}</option>`).join("");
+    $("classFilter").innerHTML = opts; $("classSel").innerHTML = opts;
+    $("reportStudent").innerHTML = students.map(s => `<option value="${s.id}">${esc(s.full_name)}${s.class_name ? " — " + esc(s.class_name) : ""}</option>`).join("");
+    renderStudents();
+  }
+
+  // ---------- قائمة الطلاب ----------
+  function studentSummary(id) {
+    const at = attempts.filter(a => a.student_id === id);
+    const mocks = at.filter(a => a.mode === "mock").sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const rows = stats.filter(r => r.student_id === id);
+    const ans = rows.reduce((n, r) => n + r.answered, 0), cor = rows.reduce((n, r) => n + r.correct, 0);
+    return { attempts: at.length, lastMock: mocks[0] ? Math.round(mocks[0].correct / mocks[0].total * 100) : null,
+             pct: ans ? Math.round(cor / ans * 100) : null, answered: ans };
+  }
+  function renderStudents() {
+    const cls = $("classFilter").value, q = $("search").value.trim();
+    const list = students.filter(s => (!cls || s.class_name === cls) && (!q || s.full_name.includes(q) || s.national_id.includes(q)));
+    $("studentCount").textContent = `العدد: ${list.length}`;
+    $("studentsTable").innerHTML = `<tr><th>الاسم</th><th>الهوية</th><th>الفصل</th><th>المحاولات</th><th>آخر محاكاة</th><th>نسبة الصواب</th><th></th></tr>` +
+      list.map(s => { const m = studentSummary(s.id); return `<tr>
+        <td>${esc(s.full_name)}</td><td>${esc(s.national_id)}</td><td>${esc(s.class_name || "")}</td>
+        <td>${m.attempts}</td><td>${m.lastMock ?? "—"}${m.lastMock != null ? "%" : ""}</td>
+        <td>${m.pct != null ? `<b class="lv-${T.level(m.pct).key}" style="color:${T.level(m.pct).color}">${m.pct}%</b>` : "—"}</td>
+        <td style="white-space:nowrap">
+          <button type="button" data-report="${s.id}" style="padding:6px 10px">التقرير</button>
+          <button type="button" class="secondary" data-reset="${s.id}" style="padding:6px 10px">كلمة مرور جديدة</button>
+          <button type="button" class="danger" data-del="${s.id}" style="padding:6px 10px">حذف</button>
+        </td></tr>`; }).join("");
+    $("studentsTable").querySelectorAll("[data-report]").forEach(b => b.onclick = () => { $("reportStudent").value = b.dataset.report; openTab("reportTab"); });
+    $("studentsTable").querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+      const s = students.find(x => x.id === b.dataset.reset);
+      if (!confirm(`إنشاء كلمة مرور جديدة لـ ${s.full_name}؟ ستتوقف كلمة المرور القديمة.`)) return;
+      const res = await upsert([{ nid: s.national_id, name: s.full_name, cls: s.class_name }]);
+      if (res.length) { openTab("addTab"); }
+    });
+    $("studentsTable").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+      const s = students.find(x => x.id === b.dataset.del);
+      if (!confirm(`حذف ${s.full_name} وكل نتائجه؟`)) return;
+      const { error } = await db.from("students").delete().eq("id", s.id);
+      if (error) msg("studentsMsg", error.message); else loadAll();
+    });
+  }
+  $("classFilter").onchange = renderStudents;
+  $("search").oninput = renderStudents;
+
+  // ---------- إضافة طلاب ----------
+  let newCards = [];
+  async function upsert(list) {
+    const done = [], fails = [];
+    for (const s of list) {
+      const { data, error } = await db.rpc("counselor_upsert_student", { p_national_id: s.nid, p_full_name: s.name, p_class_name: s.cls || "" });
+      if (error) fails.push(`${s.nid}: ${error.message}`); else done.push(data[0]);
+    }
+    newCards = newCards.concat(done);
+    renderCards();
+    if (fails.length) msg("bulkMsg", `لم يُضف ${fails.length}: ` + fails.join(" · ")); else if (done.length) msg("bulkMsg", `تمت إضافة ${done.length} طالب.`, true);
+    await loadAll();
+    return done;
+  }
+  function renderCards() {
+    $("cardsCard").style.display = newCards.length ? "" : "none";
+    $("loginCards").innerHTML = newCards.map(c => `<div class="loginCard">
+      <b>${esc(c.full_name)}</b> ${c.class_name ? `<span class="muted">(${esc(c.class_name)})</span>` : ""}
+      <div>رقم الهوية: <b dir="ltr">${esc(c.national_id)}</b></div>
+      <div>كلمة المرور: <b dir="ltr" style="letter-spacing:2px">${esc(c.password)}</b></div>
+      <div class="muted" style="font-size:12px">${esc(location.origin + location.pathname.replace(/counselor\.html$/, ""))}</div></div>`).join("");
+  }
+  $("addForm").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    const nid = f.nid.value.trim();
+    if (!/^\d{10}$/.test(nid)) return msg("bulkMsg", "رقم الهوية يجب أن يكون 10 أرقام.");
+    await upsert([{ nid, name: f.name.value.trim(), cls: f.cls.value.trim() }]);
+    f.reset();
+  };
+  $("studentsFile").onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const wb = XLSX.read(await file.arrayBuffer());
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
+    const pick = (r, names) => { for (const k of Object.keys(r)) if (names.includes(k.trim())) return String(r[k]).trim(); return ""; };
+    const list = rows.map(r => ({ nid: pick(r, ["رقم الهوية", "الهوية", "السجل المدني", "id"]), name: pick(r, ["الاسم", "اسم الطالب", "name"]), cls: pick(r, ["الفصل", "الصف", "class"]) }))
+                     .filter(s => s.nid || s.name);
+    const bad = list.filter(s => !/^\d{10}$/.test(s.nid) || !s.name);
+    if (bad.length) { msg("bulkMsg", `يوجد ${bad.length} صف برقم هوية غير صحيح أو بدون اسم، صحّحها ثم أعد الرفع. أولها: ${bad[0].nid || "(فارغ)"}`); return; }
+    if (!confirm(`إضافة ${list.length} طالب؟ الطلاب الموجودون مسبقًا ستُنشأ لهم كلمة مرور جديدة.`)) return;
+    msg("bulkMsg", "جارٍ الإضافة…", true);
+    const done = await upsert(list);
+    e.target.value = "";
+    if (done.length) downloadCards(done);
+  };
+  $("printCards").onclick = () => { document.body.dataset.print = "cards"; window.print(); };
+  function downloadCards(cards) {
+    const ws = XLSX.utils.json_to_sheet(cards.map(c => ({ "الاسم": c.full_name, "الفصل": c.class_name || "", "رقم الهوية": c.national_id, "كلمة المرور": c.password })));
+    ws["!cols"] = [{ wch: 28 }, { wch: 8 }, { wch: 14 }, { wch: 12 }];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "بيانات الدخول");
+    wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.writeFile(wb, `najm-student-passwords-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+  $("downloadCards").onclick = () => downloadCards(newCards);
+  $("goUpload").onclick = () => { openTab("addTab"); $("studentsFile").click(); };
+  const visibleStudents = () => { const cls = $("classFilter").value, q = $("search").value.trim();
+    return students.filter(s => (!cls || s.class_name === cls) && (!q || s.full_name.includes(q) || s.national_id.includes(q))); };
+  $("exportStudents").onclick = () => {
+    const rows = visibleStudents().map(s => { const m = studentSummary(s.id); return { "الاسم": s.full_name, "رقم الهوية": s.national_id, "الفصل": s.class_name || "",
+      "الصف الدراسي": s.grade || "", "المدرسة": s.school || "", "المدينة": s.city || "", "عدد المحاولات": m.attempts,
+      "نسبة الصواب %": m.pct ?? "", "آخر محاكاة %": m.lastMock ?? "" }; });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "الطلاب"); wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.writeFile(wb, `najm-students-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+  $("resetClass").onclick = async () => {
+    const list = visibleStudents();
+    if (!list.length) return;
+    if (!confirm(`إنشاء كلمات مرور جديدة لـ ${list.length} طالب (حسب الفصل أو البحث المحدد)؟ ستتوقف كلمات المرور القديمة، ويُنزَّل ملف بالجديدة.`)) return;
+    newCards = [];
+    const done = await upsert(list.map(s => ({ nid: s.national_id, name: s.full_name, cls: s.class_name })));
+    if (done.length) { downloadCards(done); openTab("addTab"); }
+  };
+
+  // ---------- التحليل ----------
+  function analysisHtml(rows) {
+    if (!rows.length) return `<p class="muted">لا توجد إجابات بعد.</p>`;
+    const subj = T.groupStats(rows, r => r.subject);
+    const cats = T.groupStats(rows, r => r.subject + "|" + r.category);
+    const skills = T.groupStats(rows, r => r.subject + "|" + r.category + "|" + r.skill);
+    const strong = skills.filter(g => g.pct >= 75), weak = skills.filter(g => g.pct < 50).sort((a, b) => a.pct - b.pct);
+    const skillName = g => { const [s, c, k] = g.key.split("|"); return `${esc(k)} <span class="muted">(${T.SUBJECTS[s]} · ${esc(c)})</span>`; };
+    const tbl = (list, cols) => `<table><tr>${cols.map(c => `<th>${c}</th>`).join("")}<th>الصواب</th><th>المستوى</th></tr>` +
+      list.map(g => { const parts = g.key.split("|"); const L = T.level(g.pct);
+        return `<tr>${parts.map((p, i) => `<td>${i === 0 ? T.SUBJECTS[p] : esc(p)}</td>`).join("")}<td>${g.correct}/${g.answered} (${g.pct}%)</td><td class="lv-${L.key}" style="color:${L.color};font-weight:900">${L.label}</td></tr>`; }).join("") + `</table>`;
+    return `
+      <h3>المواد</h3>
+      <div class="bars">${Object.keys(T.SUBJECTS).map(k => subj.find(g => g.key === k)).filter(Boolean).map(g => `
+        <div class="bar"><b>${T.SUBJECTS[g.key]}</b><div class="track"><div class="fill" style="width:${g.pct}%;background:${COLORS[g.key]}"></div></div>
+        <span>${g.pct}% (${g.correct}/${g.answered})</span></div>`).join("")}</div>
+      <div class="grid2" style="margin-top:16px">
+        <div><h3 class="lv-strong">المهارات القوية</h3>${strong.length ? `<ul class="skillList">${strong.map(g => `<li>${skillName(g)} — ${g.pct}%</li>`).join("")}</ul>` : `<p class="muted">لا توجد بعد (75% فأكثر).</p>`}</div>
+        <div><h3 class="lv-weak">المهارات الضعيفة</h3>${weak.length ? `<ul class="skillList">${weak.map(g => `<li>${skillName(g)} — ${g.pct}%</li>`).join("")}</ul>` : `<p class="muted">لا توجد (أقل من 50%).</p>`}</div>
+      </div>
+      <h3>التصنيفات</h3>${tbl(cats, ["المادة", "التصنيف"])}
+      <h3>المهارات</h3>${tbl(skills, ["المادة", "التصنيف", "المهارة"])}`;
+  }
+
+  function reportText(s, rows) {
+    const subj = T.groupStats(rows, r => r.subject);
+    const skills = T.groupStats(rows, r => r.subject + "|" + r.category + "|" + r.skill);
+    const name = g => g.key.split("|")[2];
+    const m = studentSummary(s.id);
+    return [`منصة النجم — تقرير مستوى الطالب: ${s.full_name}${s.class_name ? " (" + s.class_name + ")" : ""}`,
+      `نسبة الصواب العامة: ${m.pct ?? "—"}%` + (m.lastMock != null ? ` · آخر اختبار محاكاة: ${m.lastMock}%` : ""),
+      "", "المواد:", ...subj.map(g => `- ${T.SUBJECTS[g.key]}: ${g.pct}%`),
+      "", "المهارات القوية:", ...(skills.filter(g => g.pct >= 75).map(g => `- ${name(g)} (${g.pct}%)`).slice(0, 8)),
+      "", "المهارات التي تحتاج تدريب:", ...(skills.filter(g => g.pct < 50).sort((a, b) => a.pct - b.pct).map(g => `- ${name(g)} (${g.pct}%)`).slice(0, 8))
+    ].join("\n");
+  }
+
+  function renderReport() {
+    const s = students.find(x => x.id === $("reportStudent").value);
+    if (!s) { $("report").innerHTML = `<p class="muted">لا يوجد طلاب بعد.</p>`; return; }
+    const rows = stats.filter(r => r.student_id === s.id);
+    const m = studentSummary(s.id);
+    const at = attempts.filter(a => a.student_id === s.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
+    $("report").innerHTML = `
+      <div class="brandHead" style="justify-content:flex-start"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>منصة النجم للاختبارات التحصيلية المحاكية</b></div>
+      <h2 style="margin-top:10px">تقرير مستوى الطالب</h2>
+      <div class="grid2">
+        <div>الاسم: <b>${esc(s.full_name)}</b></div><div>الفصل: <b>${esc(s.class_name || "—")}</b></div>
+        <div>نسبة الصواب العامة: <b>${m.pct ?? "—"}${m.pct != null ? "%" : ""}</b></div><div>عدد الأسئلة المجابة: <b>${m.answered}</b></div>
+        <div>آخر اختبار محاكاة: <b>${m.lastMock ?? "—"}${m.lastMock != null ? "%" : ""}</b></div><div>تاريخ التقرير: <b>${new Date().toLocaleDateString("ar-SA")}</b></div>
+        <div>الصف الدراسي: <b>${esc(s.grade || "—")}</b></div><div>المدرسة: <b>${esc([s.school, s.city].filter(Boolean).join(" — ") || "—")}</b></div>
+      </div>
+      ${analysisHtml(rows)}
+      <h3>آخر المحاولات</h3>
+      ${at.length ? `<table><tr><th>التاريخ</th><th>النوع</th><th>النتيجة</th></tr>${at.map(a => `<tr><td>${new Date(a.created_at).toLocaleString("ar-SA")}</td><td>${esc(a.title || MODE_NAMES[a.mode])}</td><td>${a.correct}/${a.total} (${a.total ? Math.round(a.correct / a.total * 100) : 0}%)</td></tr>`).join("")}</table>` : `<p class="muted">لا توجد محاولات.</p>`}`;
+    const text = reportText(s, rows);
+    $("waReport").href = "https://wa.me/?text=" + encodeURIComponent(text);
+    $("mailReport").href = "mailto:?subject=" + encodeURIComponent("تقرير مستوى الطالب " + s.full_name) + "&body=" + encodeURIComponent(text);
+    $("copyReport").onclick = async () => { await navigator.clipboard.writeText(text); msg("reportMsg", "تم نسخ التقرير.", true); };
+  }
+  $("reportStudent").onchange = renderReport;
+  $("printReport").onclick = () => { document.body.dataset.print = "report"; window.print(); };
+
+  function renderClass() {
+    const cls = $("classSel").value;
+    const ids = new Set(students.filter(s => !cls || s.class_name === cls).map(s => s.id));
+    const rows = stats.filter(r => ids.has(r.student_id));
+    $("classReport").innerHTML = `<h2>تحليل ${cls ? "فصل " + esc(cls) : "كل الطلاب"}</h2><p class="muted">عدد الطلاب: ${ids.size}</p>` + analysisHtml(rows);
+  }
+  $("classSel").onchange = renderClass;
+  $("printClass").onclick = () => { document.body.dataset.print = "class"; window.print(); };
+  window.addEventListener("afterprint", () => delete document.body.dataset.print);
+
+  refreshAuth();
+})();
+</script>
+</body>
+</html>
