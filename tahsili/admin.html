@@ -36,6 +36,7 @@
     </div>
     <div class="tabs">
       <button type="button" data-tab="excelTab" class="active">رفع ملف إكسل</button>
+      <button type="button" data-tab="pasteTab">لصق نص (تيليجرام)</button>
       <button type="button" data-tab="manualTab">كتابة سؤال</button>
       <button type="button" data-tab="imageTab">سؤال بصورة</button>
       <button type="button" data-tab="listTab">الأسئلة الحالية</button>
@@ -45,12 +46,31 @@
     <!-- إكسل -->
     <div class="card tab" id="excelTab">
       <h2>رفع ملف إكسل</h2>
-      <p class="muted">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر. <a href="questions-template.xlsx" download style="color:var(--accent2)">حمّل القالب</a></p>
-      <label class="field"><span>الملف (xlsx أو csv)</span><input type="file" id="excelFile" accept=".xlsx,.xls,.csv"/></label>
-      <div id="excelSummary" style="margin-top:12px"></div>
-      <div style="overflow:auto;max-height:420px;margin-top:12px"><table id="excelPreview"></table></div>
-      <div class="row"><button id="excelSaveBtn" type="button" disabled>حفظ الأسئلة الصحيحة</button></div>
-      <div id="excelMsg"></div>
+      <p><a class="btn secondary" href="questions-template.xlsx" download>⬇️ تحميل قالب الأسئلة</a></p>
+      <p class="muted" style="margin-top:8px">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر.
+        <b>عمود المادة اختياري:</b> إذا تركته فارغًا تُعرف المادة من اسم الورقة (مثل ورقة باسم «كيمياء») أو من نص السؤال، وتستطيع تعديلها في المعاينة قبل الحفظ.
+        تُقرأ كل أوراق الملف، وإذا كان السؤال وخياراته في خلية واحدة يُفصل تلقائيًا.</p>
+      <label class="field"><span>⬆️ ملف الأسئلة (xlsx أو csv)</span><input type="file" id="excelFile" accept=".xlsx,.xls,.csv"/></label>
+      <div id="excelImport"></div>
+    </div>
+
+    <!-- لصق نص -->
+    <div class="card tab hidden" id="pasteTab">
+      <h2>لصق أسئلة من تيليجرام أو أي نص</h2>
+      <p class="muted">انسخ الرسائل من تيليجرام (حدّدها ثم نسخ) والصقها هنا. يفهم الموقع الشكل التالي، والإجابة إما سطر «الإجابة: ب» أو علامة ✅ بجانب الخيار الصحيح:</p>
+      <pre class="notice" style="white-space:pre-wrap;margin-top:8px;font-family:inherit">كيمياء
+1) العدد الذري لعنصر الكربون هو:
+أ) 12
+ب) 6
+ج) 8
+د) 14
+الإجابة: ب
+الشرح: (اختياري)</pre>
+      <p class="muted">سطر باسم المادة (رياضيات، فيزياء، كيمياء، أحياء) يطبقها على الأسئلة بعده، وبدونه تُعرف المادة من نص السؤال.</p>
+      <label class="field"><span>النص</span><textarea id="pasteText" rows="12" placeholder="الصق الأسئلة هنا…"></textarea></label>
+      <label class="field"><span>المصدر (اختياري)</span><input type="text" id="pasteSource" placeholder="مثل: تجميعات 1447"/></label>
+      <div class="row"><button type="button" id="pasteParse">تحليل النص</button></div>
+      <div id="pasteImport"></div>
     </div>
 
     <!-- يدوي -->
@@ -197,55 +217,106 @@
     return null;
   }
 
-  // يحوّل صفوف الإكسل إلى أسئلة مع قائمة الأخطاء لكل صف
-  function parseRows(rows) {
-    return rows.map((row, i) => {
+  function validate(q) {
+    const errors = [];
+    if (!q.subject) errors.push("حدد المادة");
+    if (!q.correct) errors.push("حدد الإجابة");
+    if (!q.text) errors.push("نص السؤال فارغ");
+    ["a", "b", "c", "d"].forEach(l => { if (!q["option_" + l]) errors.push("الخيار " + T.LETTERS[l] + " فارغ"); });
+    return errors;
+  }
+  const clean = q => ({ subject: q.subject, category: q.category || null, skill: q.skill || null, text: q.text || null,
+    option_a: q.option_a || null, option_b: q.option_b || null, option_c: q.option_c || null, option_d: q.option_d || null,
+    correct: q.correct, explanation: q.explanation || null, source: q.source || null });
+
+  // يحوّل صفوف ورقة إكسل إلى أسئلة. sheetSubject: المادة المستنتجة من اسم الورقة
+  function parseRows(rows, sheetSubject, sheetName) {
+    const items = [];
+    rows.forEach((row, i) => {
       const q = {};
       for (const [k, v] of Object.entries(row)) { const f = fieldFor(k); if (f) q[f] = String(v ?? "").trim(); }
-      const errors = [];
-      const subject = T.normalizeSubject(q.subject);
-      if (!subject) errors.push("المادة غير معروفة");
-      const correct = T.normalizeAnswer(q.correct);
-      if (!correct) errors.push("الإجابة يجب أن تكون أ/ب/ج/د");
-      if (!q.text) errors.push("نص السؤال فارغ");
-      ["a", "b", "c", "d"].forEach(l => { if (!q["option_" + l]) errors.push("الخيار " + T.LETTERS[l] + " فارغ"); });
-      return {
-        line: i + 2, errors,
-        q: { subject, category: q.category || null, skill: q.skill || null, text: q.text || null, option_a: q.option_a || null, option_b: q.option_b || null,
-             option_c: q.option_c || null, option_d: q.option_d || null, correct,
-             explanation: q.explanation || null, source: q.source || null }
-      };
-    }).filter(r => Object.values(r.q).some(v => v));   // تجاهل الصفوف الفارغة
+      if (!Object.values(q).some(v => v)) return;   // صف فارغ
+      // السؤال وخياراته في خلية واحدة؟
+      if (q.text && !q.option_a && /\n/.test(q.text)) {
+        const p = T.parseQuestionText(q.text)[0];
+        if (p) Object.assign(q, { text: p.text, option_a: p.option_a, option_b: p.option_b, option_c: p.option_c, option_d: p.option_d,
+          correct: q.correct || (p.correct ? T.LETTERS[p.correct] : ""), explanation: q.explanation || p.explanation || "" });
+      }
+      let subject = T.normalizeSubject(q.subject), guessed = false;
+      if (!subject && sheetSubject) subject = sheetSubject;
+      if (!subject) { subject = T.guessSubject([q.text, q.option_a, q.option_b, q.option_c, q.option_d].join(" ")); guessed = true; }
+      items.push({ where: (sheetName ? sheetName + " / " : "") + "صف " + (i + 2), guessed,
+        q: { ...q, subject, correct: T.normalizeAnswer(q.correct) } });
+    });
+    return items;
   }
   window.__parseRows = parseRows; // للاختبار
 
-  let parsed = [];
+  // معاينة قابلة للتعديل (المادة والإجابة) ثم حفظ — للإكسل وللصق النص
+  function importPreview(box, items, onDone) {
+    const subjOpts = sel => `<option value="">؟</option>` + Object.entries(T.SUBJECTS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v}</option>`).join("");
+    const ansOpts = sel => `<option value="">؟</option>` + Object.entries(T.LETTERS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v}</option>`).join("");
+    const draw = () => {
+      items.forEach(it => it.errors = validate(it.q));
+      const good = items.filter(it => !it.errors.length);
+      const bySub = Object.keys(T.SUBJECTS).map(k => `${T.SUBJECTS[k]}: <b>${good.filter(it => it.q.subject === k).length}</b>`).join(" · ");
+      box.innerHTML = `
+        <div class="notice" style="margin-top:14px">عدد الأسئلة: <b>${items.length}</b> · جاهزة للحفظ: <b class="lv-strong">${good.length}</b> · تحتاج تعديل: <b class="lv-weak">${items.length - good.length}</b><br>${bySub}
+          ${items.some(it => it.guessed) ? `<br><span class="muted">المادة المعلّمة بـ ✳ عُرفت تلقائيًا من نص السؤال، راجعها.</span>` : ""}</div>
+        <div style="overflow:auto;max-height:480px;margin-top:10px"><table>
+          <tr><th>#</th><th>المادة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>
+          ${items.map((it, i) => `<tr style="${it.errors.length ? "background:#fdecec" : ""}">
+            <td class="muted" style="white-space:nowrap">${esc(it.where)}</td>
+            <td style="white-space:nowrap"><select data-i="${i}" data-k="subject" style="width:auto;padding:4px">${subjOpts(it.q.subject)}</select>${it.guessed && it.q.subject ? " ✳" : ""}</td>
+            <td>${esc(it.q.text)}</td><td>${esc(it.q.option_a)}</td><td>${esc(it.q.option_b)}</td><td>${esc(it.q.option_c)}</td><td>${esc(it.q.option_d)}</td>
+            <td><select data-i="${i}" data-k="correct" style="width:auto;padding:4px">${ansOpts(it.q.correct)}</select></td>
+            <td class="lv-weak" style="font-size:13px">${esc(it.errors.join("، "))}</td></tr>`).join("")}
+        </table></div>
+        <div class="row"><button type="button" class="imSave" ${!db || !good.length ? "disabled" : ""}>حفظ ${good.length} سؤال</button>
+          <button type="button" class="secondary imCancel">إلغاء</button></div>
+        <div class="imMsg"></div>`;
+      box.querySelectorAll("select[data-i]").forEach(sel => sel.onchange = () => {
+        const it = items[sel.dataset.i]; it.q[sel.dataset.k] = sel.value || null;
+        if (sel.dataset.k === "subject") it.guessed = false;
+        draw();
+      });
+      box.querySelector(".imCancel").onclick = () => { box.innerHTML = ""; onDone && onDone(); };
+      box.querySelector(".imSave").onclick = async () => {
+        const rows = items.filter(it => !it.errors.length).map(it => clean(it.q));
+        box.querySelector(".imSave").disabled = true;
+        const m = box.querySelector(".imMsg");
+        for (let i = 0; i < rows.length; i += 500) {
+          const { error } = await db.from("questions").insert(rows.slice(i, i + 500));
+          if (error) { m.className = "error"; m.textContent = `توقف الحفظ بعد ${i} سؤال: ${error.message}`; return; }
+        }
+        const left = items.filter(it => it.errors.length);
+        items.splice(0, items.length, ...left);
+        if (left.length) { draw(); const m2 = box.querySelector(".imMsg"); m2.className = "success"; m2.textContent = `تم حفظ ${rows.length} سؤال. بقي ${left.length} يحتاج تعديل.`; }
+        else { box.innerHTML = `<p class="success" style="margin-top:12px">تم حفظ ${rows.length} سؤال ✔</p>`; onDone && onDone(); }
+      };
+    };
+    draw();
+  }
+
   $("excelFile").onchange = async e => {
-    $("excelMsg").textContent = "";
     const file = e.target.files[0];
     if (!file) return;
     const wb = XLSX.read(await file.arrayBuffer());
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    parsed = parseRows(XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false }));
-    const good = parsed.filter(r => !r.errors.length);
-    $("excelSummary").innerHTML = `عدد الصفوف: <b>${parsed.length}</b> · صالحة: <b style="color:#16a34a">${good.length}</b> · بها أخطاء: <b style="color:#dc2626">${parsed.length - good.length}</b>`;
-    $("excelPreview").innerHTML = `<tr><th>الصف</th><th>المادة</th><th>التصنيف</th><th>المهارة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>` +
-      parsed.map(r => `<tr style="${r.errors.length ? "background:#fdecec" : ""}">
-        <td>${r.line}</td><td>${esc(T.SUBJECTS[r.q.subject] || "?")}</td><td>${esc(r.q.category)}</td><td>${esc(r.q.skill)}</td><td>${esc(r.q.text)}</td>
-        <td>${esc(r.q.option_a)}</td><td>${esc(r.q.option_b)}</td><td>${esc(r.q.option_c)}</td><td>${esc(r.q.option_d)}</td>
-        <td>${esc(T.LETTERS[r.q.correct] || "?")}</td><td class="error" style="margin:0">${esc(r.errors.join("، "))}</td></tr>`).join("");
-    $("excelSaveBtn").disabled = !db || !good.length;
-    $("excelSaveBtn").textContent = `حفظ ${good.length} سؤال`;
-  };
-  $("excelSaveBtn").onclick = async () => {
-    const good = parsed.filter(r => !r.errors.length).map(r => r.q);
-    $("excelSaveBtn").disabled = true;
-    for (let i = 0; i < good.length; i += 500) {
-      const { error } = await db.from("questions").insert(good.slice(i, i + 500));
-      if (error) { msg("excelMsg", `توقف الحفظ بعد ${i} سؤال: ${error.message}`); return; }
+    let items = [];
+    for (const name of wb.SheetNames) {
+      if (/تعليمات|instructions/i.test(name)) continue;
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "", raw: false });
+      items = items.concat(parseRows(rows, T.normalizeSubject(name), wb.SheetNames.length > 1 ? name : ""));
     }
-    msg("excelMsg", `تم حفظ ${good.length} سؤال.`, true);
-    parsed = []; $("excelFile").value = "";
+    if (!items.length) { $("excelImport").innerHTML = `<p class="error">لم أجد أسئلة في الملف. تأكد أن الصف الأول فيه أسماء الأعمدة (السؤال، أ، ب، ج، د، الإجابة…).</p>`; return; }
+    importPreview($("excelImport"), items, () => { $("excelFile").value = ""; });
+  };
+
+  $("pasteParse").onclick = () => {
+    const src = $("pasteSource").value.trim() || null;
+    const items = T.parseQuestionText($("pasteText").value).map((q, i) => ({ where: String(i + 1), guessed: q.guessed, q: { ...q, source: src } }));
+    if (!items.length) { $("pasteImport").innerHTML = `<p class="error">لم أتعرف على أسئلة في النص. تأكد أن كل خيار في سطر يبدأ بـ أ) ب) ج) د).</p>`; return; }
+    importPreview($("pasteImport"), items, () => { $("pasteText").value = ""; });
   };
 
   // ---------- يدوي ----------

@@ -33,13 +33,19 @@
     </div>
     <div class="tabs noPrint">
       <button type="button" data-tab="studentsTab" class="active">الطلاب</button>
-      <button type="button" data-tab="addTab">إضافة طلاب</button>
+      <button type="button" data-tab="addTab">إضافة طلاب (Excel)</button>
       <button type="button" data-tab="reportTab" id="reportTabBtn">تقرير طالب</button>
       <button type="button" data-tab="classTab">تحليل الفصل</button>
     </div>
 
     <!-- قائمة الطلاب -->
     <div class="card tab noPrint" id="studentsTab">
+      <div class="row" style="margin-top:0;margin-bottom:14px">
+        <button type="button" id="goUpload">⬆️ رفع ملف الطلاب (Excel)</button>
+        <a class="btn secondary" href="students-template.xlsx" download>⬇️ قالب ملف الطلاب</a>
+        <button type="button" class="secondary" id="exportStudents">⬇️ تنزيل قائمة الطلاب</button>
+        <button type="button" class="secondary" id="resetClass">🔑 كلمات مرور جديدة لطلاب القائمة</button>
+      </div>
       <div class="row" style="margin-top:0">
         <select id="classFilter" style="max-width:200px"></select>
         <input type="text" id="search" placeholder="بحث بالاسم أو الهوية" style="max-width:260px"/>
@@ -61,9 +67,10 @@
         </form>
       </div>
       <div class="card noPrint">
-        <h2>إضافة من ملف إكسل</h2>
-        <p class="muted">الأعمدة: رقم الهوية، الاسم، الفصل. <a href="students-template.xlsx" download style="color:var(--accent2)">حمّل القالب</a></p>
-        <label class="field"><span>الملف</span><input type="file" id="studentsFile" accept=".xlsx,.xls,.csv"/></label>
+        <h2>إضافة كل الطلاب من ملف إكسل مرة واحدة</h2>
+        <p><a class="btn secondary" href="students-template.xlsx" download>⬇️ تحميل قالب الطلاب</a></p>
+        <p class="muted" style="margin-top:8px">الأعمدة: رقم الهوية، الاسم، الفصل. بعد الرفع يُنزَّل تلقائيًا ملف إكسل فيه رقم الهوية وكلمة المرور لكل طالب، وتظهر بطاقات للطباعة.</p>
+        <label class="field"><span>⬆️ ملف الطلاب</span><input type="file" id="studentsFile" accept=".xlsx,.xls,.csv"/></label>
         <div id="bulkMsg"></div>
       </div>
       <div class="card" id="cardsCard" style="display:none">
@@ -255,14 +262,37 @@
     if (bad.length) { msg("bulkMsg", `يوجد ${bad.length} صف برقم هوية غير صحيح أو بدون اسم، صحّحها ثم أعد الرفع. أولها: ${bad[0].nid || "(فارغ)"}`); return; }
     if (!confirm(`إضافة ${list.length} طالب؟ الطلاب الموجودون مسبقًا ستُنشأ لهم كلمة مرور جديدة.`)) return;
     msg("bulkMsg", "جارٍ الإضافة…", true);
-    await upsert(list);
+    const done = await upsert(list);
     e.target.value = "";
+    if (done.length) downloadCards(done);
   };
   $("printCards").onclick = () => { document.body.dataset.print = "cards"; window.print(); };
-  $("downloadCards").onclick = () => {
-    const ws = XLSX.utils.json_to_sheet(newCards.map(c => ({ "الاسم": c.full_name, "الفصل": c.class_name || "", "رقم الهوية": c.national_id, "كلمة المرور": c.password })));
+  function downloadCards(cards) {
+    const ws = XLSX.utils.json_to_sheet(cards.map(c => ({ "الاسم": c.full_name, "الفصل": c.class_name || "", "رقم الهوية": c.national_id, "كلمة المرور": c.password })));
+    ws["!cols"] = [{ wch: 28 }, { wch: 8 }, { wch: 14 }, { wch: 12 }];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "بيانات الدخول");
-    XLSX.writeFile(wb, "بيانات-دخول-الطلاب.xlsx");
+    wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.writeFile(wb, `najm-student-passwords-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+  $("downloadCards").onclick = () => downloadCards(newCards);
+  $("goUpload").onclick = () => { openTab("addTab"); $("studentsFile").click(); };
+  const visibleStudents = () => { const cls = $("classFilter").value, q = $("search").value.trim();
+    return students.filter(s => (!cls || s.class_name === cls) && (!q || s.full_name.includes(q) || s.national_id.includes(q))); };
+  $("exportStudents").onclick = () => {
+    const rows = visibleStudents().map(s => { const m = studentSummary(s.id); return { "الاسم": s.full_name, "رقم الهوية": s.national_id, "الفصل": s.class_name || "",
+      "الصف الدراسي": s.grade || "", "المدرسة": s.school || "", "المدينة": s.city || "", "عدد المحاولات": m.attempts,
+      "نسبة الصواب %": m.pct ?? "", "آخر محاكاة %": m.lastMock ?? "" }; });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "الطلاب"); wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.writeFile(wb, `najm-students-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+  $("resetClass").onclick = async () => {
+    const list = visibleStudents();
+    if (!list.length) return;
+    if (!confirm(`إنشاء كلمات مرور جديدة لـ ${list.length} طالب (حسب الفصل أو البحث المحدد)؟ ستتوقف كلمات المرور القديمة، ويُنزَّل ملف بالجديدة.`)) return;
+    newCards = [];
+    const done = await upsert(list.map(s => ({ nid: s.national_id, name: s.full_name, cls: s.class_name })));
+    if (done.length) { downloadCards(done); openTab("addTab"); }
   };
 
   // ---------- التحليل ----------

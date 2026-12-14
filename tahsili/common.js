@@ -63,6 +63,75 @@ window.Tahsili = (function () {
     return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  // ---------- تخمين المادة من نص السؤال ----------
+  const SUBJECT_WORDS = {
+    math: ["معادلة", "المعادلة", "دالة", "الدالة", "مشتقة", "اشتقاق", "تكامل", "جذر", "مثلث", "زاوية", "جا ", "جتا", "ظا ", "لوغاريتم", "لو ", "مصفوفة", "متتابعة", "متسلسلة",
+      "احتمال", "نهاية", "كثيرة الحدود", "كثيرات الحدود", "المستقيم", "ميل", "مساحة", "محيط", "حجم", "الوسيط", "المنوال", "المتوسط", "الانحراف المعياري", "√", "π", "س²", "س^", "متباينة",
+      "أوجد قيمة", "قيمة س", "عدد صحيح", "الأعداد", "كسر", "قطر", "دائرة", "مربع", "مستطيل", "إحداثي", "التمثيل البياني", "رأس القطع", "قطع مكافئ", "مجال", "مدى"],
+    physics: ["قوة", "نيوتن", "تسارع", "سرعة", "السرعة", "كتلة", "طاقة حركية", "طاقة وضع", "الشغل", "شغل", "قدرة", "جول", "واط", "تيار", "مقاومة", "جهد", "فولت", "أمبير", "مغناطيس",
+      "موجة", "موجات", "تردد", "عدسة", "مرآة", "ضوء", "الضوء", "انكسار", "انعكاس", "ضغط", "كثافة", "زخم", "دفع", "جاذبية", "شحنة", "كولوم", "مكثف", "فوتون", "بندول", "م/ث", "كجم",
+      "إزاحة", "مقذوف", "احتكاك", "الصوت", "دائرة كهربائية", "المجال الكهربائي", "المجال المغناطيسي", "كهرو", "حرارة نوعية", "الفيزياء"],
+    chemistry: ["ذرة", "الذرة", "عنصر", "العنصر", "مركب", "المركب", "جزيء", "أيون", "تكافؤ", "رابطة", "حمض", "الحمض", "قاعدة", "pH", "محلول", "المحلول", "تركيز", "مول", "مولارية",
+      "أكسدة", "اختزال", "تفاعل", "التفاعل", "الجدول الدوري", "إلكترون", "الإلكترونات", "بروتون", "نيوترون", "غاز", "هيدروكربون", "ألكان", "ألكين", "ألكاين", "كحول", "إستر", "بوليمر",
+      "الهيدروجين", "الأكسجين", "الكربون", "الصوديوم", "الكلور", "NaCl", "H2O", "CO2", "H₂O", "عضوي", "هكسان", "ميثيل", "إيثيل", "اتزان", "حرارة التفاعل", "الكيمياء", "كيميائي", "عدد ذري", "كتلة مولية"],
+    biology: ["خلية", "الخلية", "نواة", "النواة", "ميتوكوندريا", "بلاستيد", "كروموسوم", "جين", "الجينات", "DNA", "RNA", "بروتين", "إنزيم", "هرمون", "نبات", "النبات", "حيوان", "بكتيريا",
+      "فيروس", "فطريات", "التنفس", "هضم", "الدم", "القلب", "الكلية", "عصب", "العصبي", "الدماغ", "وراثة", "الوراثة", "طفرة", "انقسام", "ميوزي", "ميتوزي", "بيئة", "البيئي", "سلسلة غذائية",
+      "فقاريات", "لافقاريات", "جهاز", "مناعة", "المناعة", "البناء الضوئي", "الأحياء", "كائن", "الكائنات", "عضية", "أنسجة", "نسيج", "الهرمونات", "الغدة", "الجهاز الهضمي", "تكاثر"]
+  };
+  function guessSubject(text) {
+    const t = " " + String(text || "") + " ";
+    let best = null, bestScore = 0, second = 0;
+    for (const [sub, words] of Object.entries(SUBJECT_WORDS)) {
+      const score = words.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0);
+      if (score > bestScore) { second = bestScore; bestScore = score; best = sub; }
+      else if (score > second) second = score;
+    }
+    return bestScore > 0 && bestScore > second ? best : null;
+  }
+
+  // ---------- تحويل نص منسوخ (مثل تيليجرام) إلى أسئلة ----------
+  // يتعرف على: رقم السؤال، الخيارات أ/ب/ج/د، سطر "الإجابة: ب" أو علامة ✅ بجانب الخيار، سطر "الشرح:"،
+  // وسطر عنوان المادة (مثل: كيمياء) ليطبقها على الأسئلة التالية.
+  function parseQuestionText(raw) {
+    const out = [];
+    let cur = null, subjectHint = null;
+    const OPT = /^\s*[\(\[]?\s*(أ|ا|إ|ب|ج|د|[a-dA-D])\s*[\)\]\-\.:\/ـ]\s*(.*)$/;
+    const ANS = /^\s*(?:ال)?(?:إجابة|اجابة|جواب|حل|answer)\s*(?:الصحيحة|الصحيح|الصح)?\s*(?:هي|هو)?\s*[:：\-=]?\s*[\(\[]?\s*(أ|ا|إ|ب|ج|د|[a-dA-D1-4])(?![a-zA-Z])/i;
+    const EXP = /^\s*(?:الشرح|التوضيح|التعليل|التفسير|explanation)\s*[:：\-]?\s*(.*)$/i;
+    const QNUM = /^\s*(?:س\s*)?(?:سؤال\s*)?\(?\d{1,4}\s*[\)\-\.:ـ]\s*/;
+    const MARK = /\s*(✅|✔️|✔|☑️|\(صح\)|\(صحيح\)|✓)\s*/g;
+    const finish = () => { if (cur && (cur.text || cur.options.length)) out.push(cur); cur = null; };
+    const start = text => { finish(); cur = { text: text || "", options: [], correct: null, explanation: "", subject: subjectHint }; };
+    const lines = String(raw || "").replace(/\r/g, "").split("\n")
+      .map(l => l.replace(/^\[[^\]]{0,40}\]\s*[^:]{0,40}:\s*/, "").trim());   // إزالة "[التاريخ] الاسم:" من نسخ تيليجرام
+    for (const line of lines) {
+      if (!line) { if (cur && cur.options.length >= 4) finish(); continue; }
+      const sub = normalizeSubject(line.replace(/^[#\-\*•\s]+|[:\-\s]+$/g, ""));
+      if (sub && line.length < 20) { finish(); subjectHint = sub; continue; }
+      let m;
+      if ((m = line.match(ANS)) && cur) { cur.correct = normalizeAnswer(m[1]); continue; }
+      if ((m = line.match(EXP)) && cur) { cur.explanation = m[1]; continue; }
+      if ((m = line.match(OPT)) && cur && cur.text && cur.options.length < 4) {
+        const marked = MARK.test(m[2]); MARK.lastIndex = 0;
+        const letter = normalizeAnswer(m[1]);
+        cur.options.push(m[2].replace(MARK, " ").trim());
+        if (marked) cur.correct = letter || "abcd"[cur.options.length - 1];
+        continue;
+      }
+      if (!cur || cur.options.length >= 4 || QNUM.test(line) && cur.options.length) { start(line.replace(QNUM, "")); continue; }
+      if (!cur.options.length) cur.text = (cur.text ? cur.text + "\n" : "") + line.replace(QNUM, "");
+      else if (cur.explanation) cur.explanation += "\n" + line;
+      else cur.options[cur.options.length - 1] += " " + line;
+    }
+    finish();
+    return out.map(c => { const g = guessSubject(c.text + " " + c.options.join(" ")); return {
+      // عنوان المادة يُطبق، إلا إذا دلّ نص السؤال بوضوح على مادة أخرى (يُعلَّم للمراجعة)
+      subject: g && g !== c.subject ? g : (c.subject || g), guessed: !c.subject || (!!g && g !== c.subject),
+      text: c.text.trim(), option_a: c.options[0] || null, option_b: c.options[1] || null, option_c: c.options[2] || null, option_d: c.options[3] || null,
+      correct: c.correct, explanation: c.explanation.trim() || null
+    }; });
+  }
+
   // ---------- مستوى المهارة ----------
   function level(pct) {
     if (pct >= 75) return { key: "strong", label: "قوية", color: "#16a34a" };
@@ -194,6 +263,6 @@ window.Tahsili = (function () {
     }
   };
 
-  return { SUBJECTS, LETTERS, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml,
+  return { SUBJECTS, LETTERS, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
            level, groupStats, catOf, skillOf, student };
 })();
