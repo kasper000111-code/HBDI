@@ -7,6 +7,35 @@ window.Tahsili = (function () {
     biology: "الأحياء"
   };
   const LETTERS = { a: "أ", b: "ب", c: "ج", d: "د" };
+  // كتب المسار الثانوي لكل مادة (عدّلها هنا إذا تغيّرت المقررات)
+  const BOOKS = {
+    math: ["رياضيات 1", "رياضيات 2", "رياضيات 3"],
+    physics: ["فيزياء 1", "فيزياء 2", "فيزياء 3"],
+    chemistry: ["كيمياء 1", "كيمياء 2", "كيمياء 3", "كيمياء 4", "كيمياء 5"],
+    biology: ["أحياء 1", "أحياء 2", "أحياء 3", "أحياء 4", "علم البيئة"]
+  };
+  const DIFFICULTY = { easy: "سهلة", medium: "متوسطة", hard: "صعبة" };
+  function normalizeDifficulty(v) {
+    const s = String(v || "").trim().toLowerCase();
+    if (!s) return null;
+    if (/^(سهل|سهلة|easy|1)$/.test(s)) return "easy";
+    if (/^(متوسط|متوسطة|medium|2)$/.test(s)) return "medium";
+    if (/^(صعب|صعبة|hard|3)$/.test(s)) return "hard";
+    return null;
+  }
+  // يحوّل "كيمياء2" أو "الكيمياء (2)" أو "أحياء ٣" إلى اسم الكتاب المعتمد، ويعيد مادته
+  function normalizeBook(v) {
+    let s = String(v || "").trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[()\[\]]/g, " ")
+      .replace(/^ال/, "").replace(/\s+/g, " ").trim();
+    if (!s) return null;
+    if (/بيئة/.test(s)) return { subject: "biology", book: "علم البيئة" };
+    const m = s.match(/^(.+?)\s*(\d)$/);
+    if (!m) return null;
+    const sub = normalizeSubject(m[1]);
+    if (!sub) return null;
+    const book = BOOKS[sub].find(b => b.endsWith(" " + m[2]));
+    return book ? { subject: sub, book } : null;
+  }
 
   // يحوّل اسم المادة المكتوب بالعربي أو الإنجليزي إلى المفتاح الداخلي
   function normalizeSubject(v) {
@@ -101,14 +130,20 @@ window.Tahsili = (function () {
     const QNUM = /^\s*(?:س\s*)?(?:سؤال\s*)?\(?\d{1,4}\s*[\)\-\.:ـ]\s*/;
     const MARK = /\s*(✅|✔️|✔|☑️|\(صح\)|\(صحيح\)|✓)\s*/g;
     const finish = () => { if (cur && (cur.text || cur.options.length)) out.push(cur); cur = null; };
-    const start = text => { finish(); cur = { text: text || "", options: [], correct: null, explanation: "", subject: subjectHint }; };
+    let bookHint = null, diffHint = null;
+    const DIFF = /^\s*(?:الصعوبة|مستوى الصعوبة|المستوى|difficulty)\s*[:：\-]?\s*(.+)$/i;
+    const start = text => { finish(); cur = { text: text || "", options: [], correct: null, explanation: "", subject: subjectHint, book: bookHint, difficulty: diffHint }; };
     const lines = String(raw || "").replace(/\r/g, "").split("\n")
       .map(l => l.replace(/^\[[^\]]{0,40}\]\s*[^:]{0,40}:\s*/, "").trim());   // إزالة "[التاريخ] الاسم:" من نسخ تيليجرام
     for (const line of lines) {
       if (!line) { if (cur && cur.options.length >= 4) finish(); continue; }
-      const sub = normalizeSubject(line.replace(/^[#\-\*•\s]+|[:\-\s]+$/g, ""));
-      if (sub && line.length < 20) { finish(); subjectHint = sub; continue; }
+      const head = line.replace(/^[#\-\*•\s]+|[:\-\s]+$/g, "");
+      const bk = head.length < 22 ? normalizeBook(head) : null;
+      if (bk) { finish(); subjectHint = bk.subject; bookHint = bk.book; continue; }
+      const sub = normalizeSubject(head);
+      if (sub && line.length < 20) { finish(); subjectHint = sub; bookHint = null; continue; }
       let m;
+      if ((m = line.match(DIFF)) && normalizeDifficulty(m[1])) { if (cur) cur.difficulty = normalizeDifficulty(m[1]); else diffHint = normalizeDifficulty(m[1]); continue; }
       if ((m = line.match(ANS)) && cur) { cur.correct = normalizeAnswer(m[1]); continue; }
       if ((m = line.match(EXP)) && cur) { cur.explanation = m[1]; continue; }
       if ((m = line.match(OPT)) && cur && cur.text && cur.options.length < 4) {
@@ -124,9 +159,10 @@ window.Tahsili = (function () {
       else cur.options[cur.options.length - 1] += " " + line;
     }
     finish();
-    return out.map(c => { const g = guessSubject(c.text + " " + c.options.join(" ")); return {
-      // عنوان المادة يُطبق، إلا إذا دلّ نص السؤال بوضوح على مادة أخرى (يُعلَّم للمراجعة)
-      subject: g && g !== c.subject ? g : (c.subject || g), guessed: !c.subject || (!!g && g !== c.subject),
+    return out.map(c => { const g = c.book ? null : guessSubject(c.text + " " + c.options.join(" ")); const subj = g && g !== c.subject ? g : (c.subject || g); return {
+      // عنوان المادة/الكتاب يُطبق، إلا إذا دلّ نص السؤال بوضوح على مادة أخرى (يُعلَّم للمراجعة)
+      subject: subj, guessed: !c.subject || (!!g && g !== c.subject),
+      book: c.book && subj === c.subject ? c.book : null, difficulty: c.difficulty || null,
       text: c.text.trim(), option_a: c.options[0] || null, option_b: c.options[1] || null, option_c: c.options[2] || null, option_d: c.options[3] || null,
       correct: c.correct, explanation: c.explanation.trim() || null
     }; });
@@ -263,6 +299,6 @@ window.Tahsili = (function () {
     }
   };
 
-  return { SUBJECTS, LETTERS, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
+  return { SUBJECTS, LETTERS, BOOKS, DIFFICULTY, normalizeDifficulty, normalizeBook, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
            level, groupStats, catOf, skillOf, student };
 })();

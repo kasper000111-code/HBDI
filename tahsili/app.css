@@ -218,3 +218,19 @@ h3 { color: var(--navy); font-size: 18px; margin-bottom: 10px; }
 @media (max-width: 860px) { .exGrid { grid-template-columns: 1fr; } .exWrap { padding: 16px; } }
 
 @media print { .side, .noPrint { display: none !important; } .app { display: block; } body { background: #fff; } .card { box-shadow: none; } }
+
+/* اختيار المواد والكتب */
+.subjGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .subjGrid { grid-template-columns: 1fr; } }
+.subjCard { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.subjCard.on { border-color: var(--c); }
+.subjHead { width: 100%; justify-content: flex-start; background: #f7f9fc; color: var(--text); border-radius: 0; padding: 12px 16px; font-size: 17px; border-bottom: 1px solid var(--line); }
+.subjCard.on .subjHead { background: color-mix(in srgb, var(--c) 12%, #fff); }
+.subjHead .box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--c); display: inline-grid; place-items: center; color: #fff; font-size: 14px; }
+.subjCard.on .subjHead .box { background: var(--c); }
+.subjHead .n { margin-right: auto; color: var(--muted); font-weight: 400; font-size: 13px; }
+.books { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; }
+.book { background: #fff; color: var(--text); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; flex-direction: column; gap: 0; min-width: 92px; }
+.book small { color: var(--muted); font-weight: 400; font-size: 11px; }
+.book.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.book.on small { color: #cbd5e1; }

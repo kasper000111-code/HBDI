@@ -425,49 +425,86 @@
   }
 
   // ---------- درّب نفسك بنفسك ----------
-  const trainSel = { subjects: new Set(Object.keys(T.SUBJECTS)), category: "", count: 10, source: "all" };
+  const trainSel = { subjects: new Set(Object.keys(T.SUBJECTS)), books: new Set(), diffs: new Set(), category: "", count: 10, source: "all" };
   async function pageTrain() {
     loading();
     let wrong = [], stars = [];
     try { [wrong, stars] = await Promise.all([S.wrongBank(), S.stars()]); } catch (e) { return showErr(e); }
     const srcIds = { all: null, wrong: new Set(wrong), stars: new Set(stars) };
-    const pool = () => bank.filter(q => trainSel.subjects.has(q.subject) &&
+    const booksOf = sub => T.BOOKS[sub].filter(b => trainSel.books.has(b));
+    const inScope = q => trainSel.subjects.has(q.subject) && (!booksOf(q.subject).length || trainSel.books.has(q.book));
+    const pool = () => bank.filter(q => inScope(q) &&
+      (!trainSel.diffs.size || trainSel.diffs.has(q.difficulty)) &&
       (!trainSel.category || T.catOf(q) === trainSel.category) &&
       (!srcIds[trainSel.source] || srcIds[trainSel.source].has(String(q.id))));
     const draw = () => {
-      const cats = [...new Set(bank.filter(q => trainSel.subjects.has(q.subject)).map(T.catOf))].sort();
+      const cats = [...new Set(bank.filter(inScope).map(T.catOf))].sort();
       if (trainSel.category && !cats.includes(trainSel.category)) trainSel.category = "";
       const n = pool().length;
+      const est = Math.ceil((trainSel.count || n) * SECONDS_PER_Q / 60);
       main().innerHTML = `
         <div class="page-title">درّب نفسك بنفسك</div>
-        <div class="page-sub">اختر ما تريد التدرب عليه. التصحيح فوري وطريقة الحل تظهر بعد كل سؤال.</div>
-        <div class="card">
-          <h3>المصدر</h3>
-          <div class="chips">
-            ${[["all", "كل الأسئلة", bank.length], ["wrong", "أخطائي", wrong.filter(i => byId[i]).length], ["stars", "المميزة بنجمة ⭐", stars.filter(i => byId[i]).length]]
-              .map(([k, l, c]) => `<button type="button" class="chip ${trainSel.source === k ? "on" : ""}" data-src="${k}">${l}<span class="n">(${c})</span></button>`).join("")}
+        <div class="page-sub">اختر المواد والكتب التي تريد التدرب عليها، ثم اضغط «ابدأ التدريب». التصحيح فوري وطريقة الحل تظهر بعد كل سؤال.</div>
+        <div class="subjGrid">${Object.entries(T.SUBJECTS).map(([k, v]) => {
+          const on = trainSel.subjects.has(k), nSub = bank.filter(q => q.subject === k).length;
+          return `<div class="subjCard ${on ? "on" : ""}" style="--c:${COLORS[k]}">
+            <button type="button" class="subjHead" data-sub="${k}"><span class="box">${on ? "✓" : ""}</span>${v}<span class="n">${nSub} سؤال</span></button>
+            <div class="books">${T.BOOKS[k].map(b => { const c = bank.filter(q => q.book === b).length;
+              return `<button type="button" class="book ${trainSel.books.has(b) ? "on" : ""}" data-book="${b}" data-s="${k}">${b}<small>${c}</small></button>`; }).join("")}</div>
+          </div>`; }).join("")}</div>
+        <p class="muted" style="margin:8px 0 0">بدون اختيار كتاب يُدرّب على كل كتب المادة المختارة.</p>
+        <div class="card sec">
+          <h3>خصص تدريبك</h3>
+          <div class="grid2">
+            <div>
+              <b>المصدر</b>
+              <div class="chips" style="margin-top:8px">
+                ${[["all", "كل الأسئلة", bank.length], ["wrong", "🔁 أخطائي", wrong.filter(i => byId[i]).length], ["stars", "⭐ المميزة بنجمة", stars.filter(i => byId[i]).length]]
+                  .map(([k, l, c]) => `<button type="button" class="chip ${trainSel.source === k ? "on" : ""}" data-src="${k}">${l}<span class="n">(${c})</span></button>`).join("")}
+              </div>
+            </div>
+            <div>
+              <b>مستوى الصعوبة</b>
+              <div class="chips" style="margin-top:8px">
+                <button type="button" class="chip ${!trainSel.diffs.size ? "on" : ""}" data-diff="">الكل</button>
+                ${Object.entries(T.DIFFICULTY).map(([k, v]) => `<button type="button" class="chip ${trainSel.diffs.has(k) ? "on" : ""}" data-diff="${k}">${v}<span class="n">(${bank.filter(q => q.difficulty === k).length})</span></button>`).join("")}
+              </div>
+            </div>
           </div>
-          <h3 class="sec">المواد</h3>
-          <div class="chips">${Object.entries(T.SUBJECTS).map(([k, v]) => `<button type="button" class="chip ${trainSel.subjects.has(k) ? "on" : ""}" data-sub="${k}">${v}<span class="n">(${bank.filter(q => q.subject === k).length})</span></button>`).join("")}</div>
           <div class="grid2">
             <label class="field"><span>التصنيف</span><select id="tCat"><option value="">كل التصنيفات</option>${cats.map(c => `<option ${c === trainSel.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
-            <label class="field"><span>عدد الأسئلة</span><select id="tCount">${[5, 10, 20, 30, 50].map(c => `<option ${c === trainSel.count ? "selected" : ""}>${c}</option>`).join("")}<option value="0" ${trainSel.count === 0 ? "selected" : ""}>كل المتاح</option></select></label>
+            <label class="field"><span>عدد الأسئلة</span><select id="tCount">${[5, 10, 20, 24, 30, 50].map(c => `<option ${c === trainSel.count ? "selected" : ""}>${c}</option>`).join("")}<option value="0" ${trainSel.count === 0 ? "selected" : ""}>كل المتاح</option></select></label>
           </div>
-          <p class="muted" style="margin-top:12px">الأسئلة المتاحة حسب اختيارك: <b>${n}</b></p>
-          <button class="btn-gold btn-lg" id="tStart" style="margin-top:12px" ${n ? "" : "disabled"}>ابدأ التدريب</button>
+        </div>
+        <div class="card sec row between">
+          <div><b>الأسئلة المتاحة: ${n}</b><div class="muted">⏱ الزمن المتوقع ${est} دقيقة تقريبًا</div></div>
+          <button class="btn-gold btn-lg" id="tStart" ${n ? "" : "disabled"}>ابدأ التدريب ←</button>
         </div>`;
-      main().querySelectorAll("[data-src]").forEach(b => b.onclick = () => { trainSel.source = b.dataset.src; draw(); });
       main().querySelectorAll("[data-sub]").forEach(b => b.onclick = () => {
-        const k = b.dataset.sub; if (trainSel.subjects.has(k)) trainSel.subjects.delete(k); else trainSel.subjects.add(k); draw();
+        const k = b.dataset.sub;
+        if (trainSel.subjects.has(k)) { trainSel.subjects.delete(k); T.BOOKS[k].forEach(x => trainSel.books.delete(x)); }
+        else trainSel.subjects.add(k);
+        draw();
+      });
+      main().querySelectorAll("[data-book]").forEach(b => b.onclick = () => {
+        const x = b.dataset.book;
+        if (trainSel.books.has(x)) trainSel.books.delete(x); else { trainSel.books.add(x); trainSel.subjects.add(b.dataset.s); }
+        draw();
+      });
+      main().querySelectorAll("[data-src]").forEach(b => b.onclick = () => { trainSel.source = b.dataset.src; draw(); });
+      main().querySelectorAll("[data-diff]").forEach(b => b.onclick = () => {
+        const d = b.dataset.diff;
+        if (!d) trainSel.diffs.clear(); else if (trainSel.diffs.has(d)) trainSel.diffs.delete(d); else trainSel.diffs.add(d);
+        draw();
       });
       $("tCat").onchange = e => { trainSel.category = e.target.value; draw(); };
-      $("tCount").onchange = e => { trainSel.count = Number(e.target.value); };
+      $("tCount").onchange = e => { trainSel.count = Number(e.target.value); draw(); };
       $("tStart").onclick = () => {
         let ids = shuffle(pool().map(q => String(q.id)));
         if (trainSel.count) ids = ids.slice(0, trainSel.count);
-        const subs = [...trainSel.subjects].map(k => T.SUBJECTS[k]).join(" + ");
+        const parts = [...trainSel.subjects].map(k => booksOf(k).length ? booksOf(k).join("، ") : T.SUBJECTS[k]);
         const mode = trainSel.source === "wrong" ? "bank" : "practice";
-        startPractice(mode, (mode === "bank" ? "تدريب على الأخطاء" : "تدريب") + " — " + subs, ids);
+        startPractice(mode, (mode === "bank" ? "تدريب على الأخطاء" : "تدريب") + " — " + parts.join(" + "), ids);
       };
     };
     draw();
@@ -493,7 +530,7 @@
       <div class="row between"><div class="page-title">${esc(p.title)}</div><button class="btn-ghost" id="pEnd">إنهاء وعرض النتيجة</button></div>
       <div class="progress"><div style="width:${done / p.ids.length * 100}%"></div></div>
       <div class="qcard">
-        <div class="qhead"><div class="t"><span class="badge ${q.subject}">${T.SUBJECTS[q.subject]}</span> سؤال ${p.idx + 1} من ${p.ids.length}</div>${qActions(q, !!picked)}</div>
+        <div class="qhead"><div class="t"><span class="badge ${q.subject}">${q.book ? esc(q.book) : T.SUBJECTS[q.subject]}</span> سؤال ${p.idx + 1} من ${p.ids.length}${q.difficulty ? ` <span class="muted" style="font-size:13px">· ${T.DIFFICULTY[q.difficulty]}</span>` : ""}</div>${qActions(q, !!picked)}</div>
         ${q.text ? `<div class="qtext">${esc(q.text)}</div>` : ""}
         ${q.image_url ? `<img class="qimg" src="${esc(q.image_url)}" alt="صورة السؤال"/>` : ""}
         <div class="opts">${["a", "b", "c", "d"].map(l => {

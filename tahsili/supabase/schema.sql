@@ -27,6 +27,12 @@ create table if not exists public.questions (
 );
 alter table public.questions add column if not exists category text;
 alter table public.questions add column if not exists skill text;
+alter table public.questions add column if not exists book text;          -- الكتاب/المقرر، مثل: كيمياء 2
+alter table public.questions add column if not exists difficulty text;    -- easy / medium / hard
+alter table public.questions drop constraint if exists questions_difficulty_check;
+alter table public.questions add constraint questions_difficulty_check
+  check (difficulty is null or difficulty in ('easy','medium','hard'));
+create index if not exists questions_subject_book_idx on public.questions (subject, book);
 
 -- =====================================================================
 -- 2) الموجهون (حسابات Supabase Auth) — يديرون الأسئلة والطلاب
