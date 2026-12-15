@@ -244,7 +244,7 @@
       $("bPrint").onclick = () => window.print();
       $("bCert").onclick = () => {
         const PL = ["الأول", "الثاني", "الثالث"];
-        const top3 = once.filter(r => r.rank <= 3).map(r => ({ name: r.full_name, grade: r.grade || "", cls: r.class_name || "",
+        const top3 = once.filter(r => r.rank <= 3).map(r => ({ student_id: r.student_id, exam_id: e.id, name: r.full_name, grade: r.grade || "", cls: r.class_name || "",
           place: "المركز " + PL[r.rank - 1] + (r.tie ? " مكرر" : ""), score: pctOf(r) + "%", occasion: e.title.split(" — ").filter(x => !/ثانوي/.test(x)).join(" بتاريخ ") }));
         if (!top3.length) return alert("لا يوجد أوائل في هذا الاختبار بعد.");
         sessionStorage.setItem("najm_cert_people", JSON.stringify(top3));

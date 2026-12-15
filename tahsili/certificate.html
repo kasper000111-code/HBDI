@@ -60,6 +60,21 @@
   .cert .stamp { position: absolute; object-fit: contain; opacity: .9; }
   .cert .date { font-size: 12pt; color: #556; }
   .cert .medal { position: absolute; font-size: 44pt; }
+  .cert .qr { width: 30mm; text-align: center; font-family: Tajawal, sans-serif; font-size: 7.5pt; color: #445; line-height: 1.3; align-self: flex-end; }
+  .cert .qr .box { width: 22mm; height: 22mm; margin: 0 auto 1mm; background: #fff; padding: 1.2mm; border-radius: 1.5mm; }
+  .cert .qr .box svg { width: 100%; height: 100%; display: block; }
+  .cert .qr .box.ph { border: .4mm dashed #99a; display: flex; align-items: center; justify-content: center; font-size: 7pt; color: #889; }
+  .cert .qr b { font-family: monospace; letter-spacing: .5px; font-size: 8pt; }
+  .cert.t-dark .qr { color: #fffc; }
+  .msg { font-size: 13px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #eef7f6; color: #0f6b66; }
+  .msg.err { background: #fdecec; color: #b42318; }
+  .msg:empty { display: none; }
+  /* وضع الطالب: الشهادة فقط مع زر التحميل */
+  body.studentMode .layout { display: block; }
+  body.studentMode aside { display: none; }
+  .sbar { display: none; }
+  body.studentMode .sbar { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; padding: 14px; background: #fff; border-bottom: 1px solid #dde4ec; position: sticky; top: 0; z-index: 2; }
+  .sbar a { color: #0f6b66; }
 
   /* الأنماط */
   .cert.t-classic { background: radial-gradient(circle at 50% 40%, #fffdf6, #fff); }
@@ -96,7 +111,7 @@
   @media print {
     @page { size: A4 landscape; margin: 0; }
     body { background: #fff; }
-    aside, .bar, .noPrint { display: none !important; }
+    aside, .bar, .noPrint, .sbar { display: none !important; }
     .layout { display: block; } main { padding: 0; }
     .stage { gap: 0; display: block; }
     .cert { box-shadow: none; transform: none !important; margin: 0 !important; page-break-after: always; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -177,6 +192,7 @@
       <div><label>خط الاسم</label><select data-f="nameFont"></select></div>
     </div>
     <label><input type="checkbox" data-b="medal"/> إظهار ميدالية المركز 🥇🥈🥉</label>
+    <label><input type="checkbox" data-b="qr"/> رمز تحقق QR (يمسحه أي أحد ويتأكد أن الشهادة أصلية)</label>
 
     <h3>حفظ وطباعة</h3>
     <div class="bar" style="justify-content:flex-start">
@@ -184,17 +200,28 @@
       <button class="btn pri" id="printAll" hidden>🖨️ طباعة شهادات الكل</button>
       <button class="btn" id="reset">↺ إعادة الإعدادات</button>
     </div>
+    <div id="pubBox" hidden style="margin-top:10px">
+      <button class="btn pri" id="publish" style="width:100%">📤 نشر الشهادات للطلاب</button>
+      <div class="muted" style="margin-top:4px">يظهر لكل طالب زر «تحميل الشهادة» في صفحة «الأوائل» عنده، بنفس هذا التصميم.</div>
+    </div>
+    <div class="msg" id="msg"></div>
     <div class="muted" style="margin-top:6px">للحفظ PDF: اضغط «طباعة» ثم اختر «حفظ بتنسيق PDF». الورق A4 أفقي، وفعّل «رسومات الخلفية» إن ظهرت الألوان باهتة.</div>
   </aside>
 
   <main>
+    <div class="sbar"><button class="btn pri" id="sPrint">⬇️ تحميل الشهادة (حفظ PDF)</button><span class="muted">من نافذة الطباعة اختر «حفظ بتنسيق PDF»</span><a href="index.html#top">↩️ رجوع للمنصة</a></div>
     <div class="stage" id="stage"></div>
   </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
 <script>
 (function () {
   const KEY = "najm_cert_v1";
+  const T = window.Tahsili;
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const TPLS = { classic: "كلاسيكي", royal: "ملكي", modern: "عصري", wave: "أمواج", minimal: "بسيط", dark: "داكن" };
@@ -206,13 +233,14 @@
     title: "شهادة شكر وتقدير", subtitle: "منصة تمكّن — التحصيلي",
     before: "يسرّ إدارة المدرسة أن تتقدم بالشكر والتقدير للطالب",
     after: "بالصف {الصف} {الفصل} لحصوله على {المركز} في {المناسبة} {النسبة}\nتقديرًا لتميّزه واجتهاده، متمنين له دوام التفوق والنجاح",
-    wish: "والله ولي التوفيق", date: new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }) + " هـ",
+    wish: "والله ولي التوفيق", date: new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).replace(/\s*هـ\s*$/, "") + " هـ",
     header: "المملكة العربية السعودية\nوزارة التعليم\nمجمع الأمير سلطان التعليمي — القسم الثانوي",
     role1: "الموجه الطلابي", who1: "", role2: "مدير المدرسة", who2: "",
-    signH: 20, stampH: 38, stampX: 30, stampY: 84, logo: "", sign1: "", sign2: "", stamp: ""
+    signH: 20, stampH: 38, stampX: 30, stampY: 84, logo: "", sign1: "", sign2: "", stamp: "", qr: true
   };
   // ما يُحفظ للمرة القادمة (لا نحفظ بيانات الطالب)
-  const KEEP = ["tpl", "c1", "c2", "font", "nameFont", "medal", "title", "subtitle", "before", "after", "wish", "header", "role1", "who1", "role2", "who2", "signH", "stampH", "stampX", "stampY", "logo", "sign1", "sign2", "stamp", "occasion"];
+  const KEEP = ["tpl", "c1", "c2", "font", "nameFont", "medal", "title", "subtitle", "before", "after", "wish", "header", "role1", "who1", "role2", "who2", "signH", "stampH", "stampX", "stampY", "logo", "sign1", "sign2", "stamp", "occasion", "qr"];
+  const DESIGN = KEEP.filter(k => k !== "occasion");   // ما يُنشر للطلاب مع الشهادة
   let st = { ...DEFAULTS };
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   const save = () => { const o = {}; KEEP.forEach(k => o[k] = st[k]); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* الصور كبيرة جدًا */ } };
@@ -225,7 +253,7 @@
 
   function applyPerson(i) {
     cur = i; const p = people[i];
-    Object.assign(st, { name: p.name, grade: p.grade || st.grade, cls: p.cls || "", place: p.place || "", score: p.score || "", occasion: p.occasion || st.occasion });
+    Object.assign(st, { name: p.name, grade: p.grade || st.grade, cls: p.cls || "", place: p.place || "", score: p.score || "", occasion: p.occasion || st.occasion, code: p.code || "" });
   }
 
   // ---------- الواجهة ----------
@@ -241,12 +269,12 @@
     document.querySelectorAll("#tpls button").forEach(b => b.classList.toggle("on", b.dataset.t === st.tpl));
     ["logo", "sign1", "sign2", "stamp"].forEach(k => { const im = $("#pv_" + k); im.hidden = !st[k]; if (st[k]) im.src = st[k]; });
     if (people.length) {
-      $("#peopleBox").hidden = false; $("#printAll").hidden = false;
+      $("#peopleBox").hidden = false; $("#printAll").hidden = false; $("#pubBox").hidden = !people.some(p => p.student_id);
       $("#people").innerHTML = people.map((p, i) => `<button type="button" class="btn ${i === cur ? "on" : ""}" data-person="${i}">${esc(p.place || "")} — ${esc(p.name)}</button>`).join("");
       document.querySelectorAll("[data-person]").forEach(b => b.onclick = () => { applyPerson(+b.dataset.person); fillForm(); render(); });
     }
   }
-  document.querySelectorAll("[data-f]").forEach(el => el.addEventListener("input", () => { st[el.dataset.f] = el.value; if (people.length && ["name", "grade", "cls", "place", "score"].includes(el.dataset.f)) people[cur][el.dataset.f === "cls" ? "cls" : el.dataset.f] = el.value; save(); render(); }));
+  document.querySelectorAll("[data-f]").forEach(el => el.addEventListener("input", () => { st[el.dataset.f] = el.value; if (people.length && ["name", "grade", "cls", "place", "score"].includes(el.dataset.f)) people[cur][el.dataset.f === "cls" ? "cls" : el.dataset.f] = el.value; if (!people[cur].student_id) people[cur].code = ""; save(); render(); }));
   document.querySelectorAll("[data-n]").forEach(el => el.addEventListener("input", () => { st[el.dataset.n] = +el.value; save(); render(); }));
   document.querySelectorAll("[data-c]").forEach(el => el.addEventListener("input", () => { st[el.dataset.c] = el.value; save(); render(); }));
   document.querySelectorAll("[data-b]").forEach(el => el.addEventListener("change", () => { st[el.dataset.b] = el.checked; save(); render(); }));
@@ -259,8 +287,62 @@
     save(); fillForm(); render(); inp.value = "";
   });
   $("#reset").onclick = () => { if (!confirm("إعادة كل الإعدادات (والصور) للوضع الافتراضي؟")) return; localStorage.removeItem(KEY); st = { ...DEFAULTS }; if (people.length) applyPerson(cur); fillForm(); render(); };
-  $("#printOne").onclick = () => { render(); setTimeout(() => window.print(), 50); };
-  $("#printAll").onclick = () => { render(true); setTimeout(() => { window.print(); render(); }, 80); };
+  $("#printOne").onclick = async () => { if (await withCodes([current()])) { render(); await ready(); window.print(); } };
+  $("#printAll").onclick = async () => { if (await withCodes(people)) { render(true); await ready(); window.print(); render(); } };
+  $("#publish").onclick = async () => {
+    const list = people.filter(p => p.student_id);
+    const b = $("#publish"); b.disabled = true; msg("جارٍ النشر…");
+    try {
+      const db = await adminDb();
+      const design = {}; DESIGN.forEach(k => design[k] = st[k]);
+      design.date = st.date;
+      const { error: e1 } = await db.rpc("admin_save_cert_design", { p_design: design }); if (e1) throw e1;
+      await issue(list, true);
+      msg(`✔ نُشرت ${list.length} شهادة. يجدها كل طالب في صفحة «🏆 الأوائل» ← «تحميل الشهادة».`); render();
+    } catch (e) { msg(e.message || String(e), true); }
+    b.disabled = false;
+  };
+
+  // ---------- رمز التحقق ----------
+  const msg = (t, err) => { const m = $("#msg"); m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); };
+  const current = () => people.length ? people[cur] : (single.name === st.name && single.place === st.place && single.occasion === st.occasion ? single : (single = { name: st.name, place: st.place, occasion: st.occasion, code: "" }));
+  let single = {};
+  const ready = async () => { try { await document.fonts.ready; } catch {} await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); await new Promise(r => setTimeout(r, 60)); };
+  async function adminDb() {
+    const db = T && T.client();
+    if (!db) throw new Error("قاعدة البيانات غير مربوطة.");
+    const { data } = await db.auth.getSession();
+    if (!data || !data.session) throw new Error("لإصدار رمز التحقق افتح هذه الصفحة من لوحة الموجه بعد تسجيل الدخول.");
+    return db;
+  }
+  async function issue(list, publish) {
+    const items = list.filter(p => String(p.name || "").trim()).map(p => ({ student_id: p.student_id || null, exam_id: p.exam_id || null, name: p.name,
+      grade: p.grade ?? st.grade, cls: p.cls || "", place: p.place || "", score: p.score || "", occasion: p.occasion || st.occasion, cert_date: st.date }));
+    if (!items.length) return;
+    const db = await adminDb();
+    const { data, error } = await db.rpc("admin_issue_certificates", { p_items: items, p_publish: !!publish });
+    if (error) throw error;
+    list.filter(p => String(p.name || "").trim()).forEach((p, i) => { if (data[i]) p.code = data[i].code; });
+    if (people.length) { st.code = people[cur].code || ""; try { sessionStorage.setItem("najm_cert_people", JSON.stringify(people)); } catch {} }
+  }
+  // قبل الطباعة: نصدر الرموز الناقصة. إن تعذّر نسأل: نطبع بدون QR؟
+  async function withCodes(list) {
+    if (!st.qr || list.every(p => p.code)) return true;
+    msg("جارٍ إصدار رموز التحقق…");
+    try { await issue(list.filter(p => !p.code), false); msg(""); return true; }
+    catch (e) {
+      msg(e.message || String(e), true);
+      if (!confirm((e.message || "تعذّر إصدار رمز التحقق") + "\n\nطباعة بدون رمز QR؟")) return false;
+      st.qr = false; fillForm(); return true;
+    }
+  }
+  const verifyUrl = code => new URL("verify.html?c=" + encodeURIComponent(code), location.href).href;
+  function qrHtml(code) {
+    if (!st.qr) return "";
+    if (!code || !window.qrcode) return `<div class="qr"><div class="box ph">رمز التحقق<br>يظهر عند الطباعة</div>للتحقق من الشهادة</div>`;
+    const q = window.qrcode(0, "M"); q.addData(verifyUrl(code)); q.make();
+    return `<div class="qr"><div class="box">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>امسح للتحقق · <b>${esc(code)}</b></div>`;
+  }
 
   // يصغّر الصورة، ويحوّل الأبيض لشفاف (للتوقيع والختم الممسوح)
   function loadImage(file, knock) {
@@ -310,6 +392,7 @@
         <div class="date">${esc(st.date)}</div>
         <div class="signs">
           <div class="sig">${st.sign1 ? `<img class="signImg" src="${st.sign1}" style="height:${st.signH}mm" alt=""/>` : ""}<div class="role">${esc(st.role1)}</div><div class="who">${esc(st.who1) || "&nbsp;"}</div></div>
+          ${qrHtml(d.code)}
           <div class="sig">${st.sign2 ? `<img class="signImg" src="${st.sign2}" style="height:${st.signH}mm" alt=""/>` : ""}<div class="role">${esc(st.role2)}</div><div class="who">${esc(st.who2) || "&nbsp;"}</div></div>
         </div>
       </div>
@@ -317,7 +400,7 @@
     </div>`;
   }
   function render(all) {
-    const list = all && people.length ? people : [{ name: st.name, grade: st.grade, cls: st.cls, place: st.place, score: st.score, occasion: st.occasion }];
+    const list = all && people.length ? people : [{ name: st.name, grade: st.grade, cls: st.cls, place: st.place, score: st.score, occasion: st.occasion, code: people.length ? people[cur].code : current().code }];
     $("#stage").innerHTML = list.map(p => certHtml({ ...p, grade: p.grade ?? st.grade, occasion: p.occasion || st.occasion })).join("");
     fit();
   }
@@ -329,7 +412,27 @@
   }
   window.addEventListener("resize", fit);
   window.addEventListener("afterprint", () => render());
-  fillForm(); render();
+  const qCode = new URLSearchParams(location.search).get("code");
+  if (qCode) studentMode(qCode); else { fillForm(); render(); }
+
+  // الطالب يفتح شهادته من صفحة «الأوائل»: بالتصميم الذي اعتمده الموجه
+  async function studentMode(code) {
+    document.body.classList.add("studentMode");
+    document.title = "شهادتي — منصة النجم";
+    $("#stage").innerHTML = `<p style="text-align:center">جارٍ تحميل الشهادة…</p>`;
+    try {
+      const S = T.student;
+      if (!S.get()) throw new Error("سجّل الدخول في المنصة أولًا ثم افتح الشهادة من صفحة «الأوائل».");
+      const [certs, design] = await Promise.all([S.certificates(), S.certDesign()]);
+      const c = certs.find(x => x.code === code);
+      if (!c) throw new Error("لم نجد هذه الشهادة في حسابك.");
+      st = { ...DEFAULTS, ...(design || {}) };
+      if (c.cert_date) st.date = c.cert_date;
+      people = [{ name: c.name, grade: c.grade || "", cls: c.cls || "", place: c.place || "", score: c.score || "", occasion: c.occasion || "", code: c.code }];
+      cur = 0; applyPerson(0); render();
+      $("#sPrint").onclick = async () => { render(); await ready(); window.print(); };
+    } catch (e) { $("#stage").innerHTML = `<p class="msg err" style="max-width:520px;margin:30px auto;text-align:center">${esc(e.message || e)}</p>`; }
+  }
 })();
 </script>
 </body>

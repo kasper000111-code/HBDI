@@ -193,9 +193,12 @@
   async function pageTop() {
     loading();
     try {
-      const all = await S.leaderboard();
+      const [all, certs] = await Promise.all([S.leaderboard(), S.certificates().catch(() => [])]);
+      const certBox = certs.length ? `<div class="card certBox"><h3 style="margin-top:0">🎖️ شهاداتي</h3>
+          ${certs.map(c => `<div class="certRow"><div><b>${esc(c.place || "شهادة تقدير")}</b><div class="muted" style="font-size:13px">${esc(c.occasion || "")}</div></div>
+            <a class="btn" href="certificate.html?code=${encodeURIComponent(c.code)}" target="_blank" rel="noopener">⬇️ تحميل الشهادة</a></div>`).join("")}</div>` : "";
       const exams = [...new Map(all.map(r => [r.exam_id, r])).values()];
-      if (!exams.length) { main().innerHTML = `<div class="page-title">🏆 الأوائل</div><div class="card"><p class="muted">لا توجد نتائج بعد. عند انتهاء اختبار الأسبوع يظهر هنا أصحاب المراكز الأولى.</p></div>`; return; }
+      if (!exams.length) { main().innerHTML = `<div class="page-title">🏆 الأوائل</div>${certBox}<div class="card"><p class="muted">لا توجد نتائج بعد. عند انتهاء اختبار الأسبوع يظهر هنا أصحاب المراكز الأولى.</p></div>`; return; }
       if (!exams.some(e => e.exam_id === topExam)) topExam = exams[0].exam_id;
       const ex = exams.find(e => e.exam_id === topExam);
       const rows = all.filter(r => r.exam_id === topExam);
@@ -212,6 +215,7 @@
             ? `ترتيبك: <b>${placeLabel(ranked, ranked.indexOf(me))}</b> من ${ranked.length} · درجتك ${me.correct}/${me.total} (${pctOf(me)}%) في ${mmss(me.seconds)}`
             : `أعدت هذا الاختبار ${me.attempts === 2 ? "مرتين" : me.attempts + " مرات"}، فلا يدخل اسمك الترتيب. درجتك في المحاولة الأولى ${me.correct}/${me.total}.`}</div>`
           : `<div class="card myRank"><span class="muted">لم تؤدِّ هذا الاختبار.</span></div>`}
+        ${certBox}
         <div class="podium">${podium.map(p => `<div class="pod p${p.k}"><div class="medal">${["🥇", "🥈", "🥉"][p.k - 1]}</div>
           <div class="pl">المركز ${PLACE[p.k - 1]}${p.list.length > 1 ? ` <small>(${p.list.length} مكرر)</small>` : ""}</div>
           ${p.list.map(r => `<div class="nm">${esc(r.full_name)}${r.is_me ? " ⭐" : ""}</div><div class="muted" style="font-size:13px">${esc(r.class_name || "")} · ${pctOf(r)}% · ${mmss(r.seconds)}</div>`).join("")}</div>`).join("")}</div>

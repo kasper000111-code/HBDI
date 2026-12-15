@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>التحقق من الشهادة — منصة النجم</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml"/>
+<style>
+  body { margin: 0; font-family: Tajawal, "Segoe UI", Arial, sans-serif; background: #eef2f6; color: #1c2b36; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .card { background: #fff; border-radius: 16px; box-shadow: 0 10px 40px #0001; padding: 26px 22px; max-width: 440px; width: 100%; text-align: center; }
+  .head { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; color: #0f6b66; margin-bottom: 14px; }
+  .head img { width: 34px; height: 34px; }
+  .ok { font-size: 46px; line-height: 1; }
+  h1 { font-size: 21px; margin: 10px 0 4px; }
+  .name { font-size: 24px; font-weight: 800; color: #0f6b66; margin: 14px 0 6px; }
+  .place { display: inline-block; background: #c9a227; color: #fff; border-radius: 30px; padding: 3px 16px; font-weight: 700; }
+  dl { text-align: right; margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 15px; }
+  dt { color: #667; } dd { margin: 0; font-weight: 700; }
+  .bad h1 { color: #b42318; }
+  form { display: flex; gap: 8px; margin-top: 16px; }
+  input { flex: 1; padding: 10px; border: 1px solid #ccd6e0; border-radius: 10px; font: inherit; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+  button { border: 0; border-radius: 10px; background: #0f6b66; color: #fff; font: inherit; font-weight: 700; padding: 10px 16px; cursor: pointer; }
+  .muted { color: #778; font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="card" id="card"><div class="head"><img src="logo.svg" alt=""/>منصة النجم — التحصيلي</div><p>جارٍ التحقق…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(async function () {
+  const T = window.Tahsili, esc = T.escapeHtml;
+  const card = document.getElementById("card");
+  const head = `<div class="head"><img src="logo.svg" alt=""/>منصة النجم — التحصيلي</div>`;
+  const form = (v = "") => `<form id="f"><input name="c" value="${esc(v)}" placeholder="رمز الشهادة" maxlength="20" autocomplete="off"/><button>تحقق</button></form>`;
+  const code = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
+  function bind() { const f = document.getElementById("f"); if (f) f.onsubmit = ev => { ev.preventDefault(); location.search = "?c=" + encodeURIComponent(f.c.value.trim()); }; }
+  if (!code) { card.innerHTML = head + `<h1>التحقق من شهادة</h1><p>اكتب الرمز المطبوع تحت رمز QR في الشهادة.</p>` + form(); bind(); return; }
+  try {
+    const db = T.client(); if (!db) throw new Error("قاعدة البيانات غير مربوطة.");
+    const { data, error } = await db.rpc("certificate_verify", { p_code: code });
+    if (error) throw error;
+    const c = data && data[0];
+    if (!c) { card.className = "card bad"; card.innerHTML = head + `<div class="ok">❌</div><h1>لم نجد شهادة بهذا الرمز</h1><p>تأكد من الرمز، أو قد تكون الشهادة غير صادرة من المنصة.</p>` + form(code); bind(); return; }
+    const issued = new Date(c.issued_at).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" });
+    card.innerHTML = head + `<div class="ok">✅</div><h1>شهادة صحيحة صادرة من المنصة</h1>
+      <div class="name">${esc(c.name)}</div>${c.place ? `<span class="place">${esc(c.place)}</span>` : ""}
+      <dl>${c.grade ? `<dt>الصف</dt><dd>${esc(c.grade)}</dd>` : ""}${c.occasion ? `<dt>المناسبة</dt><dd>${esc(c.occasion)}</dd>` : ""}
+        <dt>تاريخ الشهادة</dt><dd>${esc(c.cert_date || issued + " هـ")}</dd><dt>رمز الشهادة</dt><dd style="font-family:monospace">${esc(code)}</dd></dl>`;
+  } catch (e) { card.className = "card bad"; card.innerHTML = head + `<h1>تعذّر التحقق الآن</h1><p>${esc(e.message || e)}</p>`; }
+})();
+</script>
+</body>
+</html>

@@ -290,6 +290,18 @@ window.Tahsili = (function () {
       try { return await rpc("student_leaderboard"); }
       catch (e) { if (/student_leaderboard/.test(e.message || "")) return []; throw e; }
     },
+    // شهادات الطالب التي نشرها الموجه + تصميم الشهادة المعتمد
+    async certificates() {
+      if (useDemo()) return [];
+      try { return await rpc("student_certificates"); }
+      catch (e) { if (/student_certificates/.test(e.message || "")) return []; throw e; }
+    },
+    async certDesign() {
+      if (useDemo()) return null;
+      const r = (await rpc("student_cert_design"))[0];
+      const d = r && r.design;
+      return typeof d === "string" ? JSON.parse(d) : (d || null);
+    },
     // الأسئلة التي أخطأ فيها ثم حلّها صحيحًا
     async corrected() {
       if (useDemo()) return (demoData().corrected || []);

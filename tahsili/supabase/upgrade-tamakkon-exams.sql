@@ -338,3 +338,101 @@ begin
 end $$;
 revoke execute on function public.student_leaderboard(uuid) from public;
 grant execute on function public.student_leaderboard(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- الشهادات: رمز تحقق (QR) لكل شهادة، ونشرها للطالب ليحمّلها بنفسه
+-- =====================================================================
+create table if not exists public.certificates (
+  code        text primary key,
+  k           text not null unique,              -- مفتاح منع التكرار: الطالب + الاختبار، أو الاسم + المركز + المناسبة
+  student_id  uuid references public.students(id) on delete cascade,
+  exam_id     bigint references public.exams(id) on delete set null,
+  name        text not null,
+  grade       text, cls text, place text, score text, occasion text, cert_date text,
+  published   boolean not null default false,       -- ظاهرة للطالب في صفحة «الأوائل»
+  issued_at   timestamptz not null default now()
+);
+alter table public.certificates enable row level security;
+revoke all on public.certificates from anon, authenticated;
+grant select, update, delete on public.certificates to authenticated;
+drop policy if exists "admins manage certificates" on public.certificates;
+create policy "admins manage certificates" on public.certificates for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- تصميم الشهادة المعتمد (القالب، الألوان، الشعار، التوقيعات، الختم) ليستخدمه الطالب عند التحميل
+create table if not exists public.cert_design (
+  id         int primary key default 1 check (id = 1),
+  design     jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.cert_design enable row level security;
+revoke all on public.cert_design from anon, authenticated;
+
+-- يصدر (أو يعيد) رمز كل شهادة. p_items: [{student_id, exam_id, name, grade, cls, place, score, occasion, cert_date}]
+create or replace function public.admin_issue_certificates(p_items jsonb, p_publish boolean default false)
+returns table (k text, code text)
+language plpgsql security definer set search_path = public as $$
+declare it jsonb; kk text; sid uuid; eid bigint;
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  for it in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
+    if coalesce(trim(it->>'name'), '') = '' then continue; end if;
+    sid := nullif(it->>'student_id', '')::uuid;
+    eid := nullif(it->>'exam_id', '')::bigint;
+    kk := case when sid is not null and eid is not null then sid::text || ':' || eid
+               else md5(lower(trim(it->>'name')) || '|' || coalesce(it->>'place', '') || '|' || coalesce(it->>'occasion', '')) end;
+    insert into public.certificates as c (code, k, student_id, exam_id, name, grade, cls, place, score, occasion, cert_date, published)
+    values (upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)), kk, sid, eid, left(trim(it->>'name'), 120),
+            left(it->>'grade', 40), left(it->>'cls', 20), left(it->>'place', 60), left(it->>'score', 20), left(it->>'occasion', 200), left(it->>'cert_date', 60),
+            coalesce(p_publish, false) and sid is not null)
+    on conflict on constraint certificates_k_key do update set
+      name = excluded.name, grade = excluded.grade, cls = excluded.cls, place = excluded.place, score = excluded.score,
+      occasion = excluded.occasion, cert_date = excluded.cert_date, published = c.published or excluded.published;
+    return query select c.k, c.code from public.certificates c where c.k = kk;
+  end loop;
+end $$;
+revoke execute on function public.admin_issue_certificates(jsonb, boolean) from public, anon;
+grant execute on function public.admin_issue_certificates(jsonb, boolean) to authenticated;
+
+create or replace function public.admin_save_cert_design(p_design jsonb)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  insert into public.cert_design (id, design, updated_at) values (1, p_design, now())
+  on conflict (id) do update set design = excluded.design, updated_at = now();
+end $$;
+revoke execute on function public.admin_save_cert_design(jsonb) from public, anon;
+grant execute on function public.admin_save_cert_design(jsonb) to authenticated;
+
+-- صفحة «تحقق من الشهادة» (متاحة للجميع برمز الشهادة فقط)
+create or replace function public.certificate_verify(p_code text)
+returns table (name text, grade text, place text, occasion text, cert_date text, issued_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select c.name, c.grade, c.place, c.occasion, c.cert_date, c.issued_at
+  from public.certificates c where c.code = upper(trim(p_code));
+$$;
+revoke execute on function public.certificate_verify(text) from public;
+grant execute on function public.certificate_verify(text) to anon, authenticated;
+
+-- شهادات الطالب المنشورة + التصميم المعتمد
+create or replace function public.student_certificates(p_token uuid)
+returns table (code text, name text, grade text, cls text, place text, score text, occasion text, cert_date text, issued_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public._student_from_token(p_token);
+begin
+  if sid is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
+  return query select c.code, c.name, c.grade, c.cls, c.place, c.score, c.occasion, c.cert_date, c.issued_at
+    from public.certificates c where c.student_id = sid and c.published order by c.issued_at desc;
+end $$;
+revoke execute on function public.student_certificates(uuid) from public;
+grant execute on function public.student_certificates(uuid) to anon, authenticated;
+
+create or replace function public.student_cert_design(p_token uuid)
+returns table (design jsonb)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if public._student_from_token(p_token) is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
+  return query select d.design from public.cert_design d where d.id = 1;
+end $$;
+revoke execute on function public.student_cert_design(uuid) from public;
+grant execute on function public.student_cert_design(uuid) to anon, authenticated;
