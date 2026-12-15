@@ -229,6 +229,16 @@ window.Tahsili = (function () {
       localStorage.setItem(STUDENT_KEY, JSON.stringify(s));
       return s;
     },
+    // رمز مؤقت يرسله موقع تمكّن بعد دخول الطالب هناك
+    async ssoLogin(code) {
+      const db = client();
+      if (!db) throw new Error("قاعدة البيانات غير مربوطة.");
+      const { data, error } = await db.rpc("student_sso_login", { p_code: code });
+      if (error || !data || !data.length) throw new Error("انتهت صلاحية رابط الدخول. ارجع إلى تمكّن واختر التحصيلي مرة ثانية.");
+      const s = { token: data[0].token, national_id: data[0].national_id, via: "tamakkon" };
+      localStorage.setItem(STUDENT_KEY, JSON.stringify(s));
+      return s;
+    },
     logout() { localStorage.removeItem(STUDENT_KEY); },
 
     async profile() {

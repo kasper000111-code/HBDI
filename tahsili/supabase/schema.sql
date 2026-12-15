@@ -182,8 +182,8 @@ begin
   if not public.is_admin() then raise exception 'not allowed'; end if;
   p_national_id := trim(p_national_id);
   if p_national_id !~ '^[0-9]{10}$' then raise exception 'رقم الهوية يجب أن يكون 10 أرقام: %', p_national_id; end if;
-  insert into public.students as s (national_id, full_name, class_name, password_hash, grade)
-  values (p_national_id, trim(p_full_name), nullif(trim(p_class_name), ''), crypt(pw, gen_salt('bf')), 'الثالث الثانوي')
+  insert into public.students as s (national_id, full_name, class_name, password_hash)
+  values (p_national_id, trim(p_full_name), nullif(trim(p_class_name), ''), crypt(pw, gen_salt('bf')))
   on conflict on constraint students_national_id_key do update
     set full_name = excluded.full_name, class_name = excluded.class_name,
         password_hash = excluded.password_hash, token = null, token_expires = null;
@@ -274,7 +274,8 @@ declare sid uuid := public._student_from_token(p_token);
 begin
   if sid is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
   update public.students set avatar = left(p_avatar, 20), city = left(p_city, 80),
-         school = left(p_school, 120), grade = 'الثالث الثانوي' where id = sid;  -- المنصة للثالث الثانوي فقط
+         school = left(p_school, 120),
+         grade = coalesce(nullif(grade, ''), left(p_grade, 40)) where id = sid;  -- الصف يُحدَّد مرة واحدة (أو من تمكّن)
 end $$;
 
 -- سجل التدريب
@@ -398,3 +399,7 @@ create policy "admins delete question images" on storage.objects for delete to a
 -- 9) أضف بريدك كموجه (غيّره قبل التشغيل)
 -- =====================================================================
 insert into public.admins (email) values ('your-email@example.com') on conflict do nothing;
+
+-- =====================================================================
+-- 10) ربط منصة تمكّن للقدرات (دخول موحّد): شغّل أيضًا ملف tamakkon-link.sql
+-- =====================================================================

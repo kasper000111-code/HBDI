@@ -14,14 +14,13 @@
   const AVATARS = ["🧑‍🎓", "👨‍🎓", "👩‍🎓", "🦁", "🦅", "🐎", "🚀", "🌟"];
   const CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "القطيف", "الجبيل",
     "الطائف", "تبوك", "بريدة", "عنيزة", "حائل", "أبها", "خميس مشيط", "نجران", "جازان", "ينبع", "الباحة", "عرعر", "سكاكا", "القريات", "الخرج"];
-  // المنصة مخصصة لطلاب الثالث الثانوي فقط (داعمة لمنصة تمكّن للقدرات)
-  const GRADE = "الثالث الثانوي";
+  const GRADES = ["الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي", "متخرج"];
 
   // روابط «العودة إلى تمكّن»
   const tamakkonUrl = (window.TAHSILI_CONFIG || {}).TAMAKKON_URL;
   if (tamakkonUrl) document.querySelectorAll("[data-tamakkon]").forEach(a => { a.href = tamakkonUrl; a.classList.remove("hidden"); });
 
-  let bank = [], byId = {}, profile = null;
+  let bank = [], byId = {}, profile = null, gradeFixed = false;
   let exam = null, practice = null, timerId = null;
 
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -63,11 +62,10 @@
 
   async function afterLogin() {
     profile = await S.profile();
-    if (!profile.city || !profile.school) return onboard(0, { avatar: profile.avatar || AVATARS[0], city: profile.city || "", school: profile.school || "", grade: GRADE });
-    if (profile.grade !== GRADE) {
-      const p = { avatar: profile.avatar, city: profile.city, school: profile.school, grade: GRADE };
-      try { await S.updateProfile(p); } catch { /* يكفي العرض */ }
-      profile = { ...profile, grade: GRADE };
+    // الصف يأتي من تمكّن لطلابه، فلا نسأل عنه إلا إذا كان فارغًا
+    if (!profile.city || !profile.school || !profile.grade) {
+      gradeFixed = !!profile.grade;
+      return onboard(0, { avatar: profile.avatar || AVATARS[0], city: profile.city || "", school: profile.school || "", grade: profile.grade || "" });
     }
     enterApp();
   }
@@ -75,7 +73,7 @@
   // ---------- إعداد الحساب ----------
   function onboard(step, p) {
     view("vOnboard");
-    $("obBar").style.width = ((step + 1) / 2 * 100) + "%";
+    $("obBar").style.width = ((step + 1) / (gradeFixed ? 2 : 3) * 100) + "%";
     const body = $("obBody");
     if (step === 0) {
       body.innerHTML = `<div class="big-title">أهلًا ${esc(profile.full_name)}!</div>
@@ -90,15 +88,25 @@
         <datalist id="cityList">${CITIES.map(c => `<option value="${c}">`).join("")}</datalist>
         <label class="field"><span>مدرستك</span><input type="text" id="obSchool" value="${esc(p.school)}" placeholder="اسم المدرسة"/></label>
         <div class="error" id="obErr"></div>
-        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button><button id="obNext" style="flex:1">ابدأ ←</button></div>`;
+        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button><button id="obNext" style="flex:1">${gradeFixed ? "ابدأ" : "التالي"} ←</button></div>`;
       body.querySelector("#obBack").onclick = () => onboard(0, p);
-      body.querySelector("#obNext").onclick = async () => {
-        p.city = $("obCity").value.trim(); p.school = $("obSchool").value.trim(); p.grade = GRADE;
+      body.querySelector("#obNext").onclick = () => {
+        p.city = $("obCity").value.trim(); p.school = $("obSchool").value.trim();
         if (!p.city || !p.school) { $("obErr").textContent = "اكتب المدينة والمدرسة."; return; }
-        try { await S.updateProfile(p); profile = { ...profile, ...p }; enterApp(); }
-        catch (e) { $("obErr").textContent = e.message; }
+        if (gradeFixed) save(p); else onboard(2, p);
       };
+    } else {
+      body.innerHTML = `<div class="big-title">في أي صف تدرس؟</div>
+        <div class="choices">${GRADES.map(g => `<button type="button" data-g="${g}" class="${g === p.grade ? "on" : ""}">${g}</button>`).join("")}</div>
+        <div class="error" id="obErr"></div>
+        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button></div>`;
+      body.querySelector("#obBack").onclick = () => onboard(1, p);
+      body.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { p.grade = b.dataset.g; save(p); });
     }
+  }
+  async function save(p) {
+    try { await S.updateProfile(p); profile = { ...profile, ...p }; enterApp(); }
+    catch (e) { $("obErr").textContent = e.message; }
   }
 
   // ---------- هيكل التطبيق ----------
@@ -710,6 +718,18 @@
     try { bank = (await T.loadQuestions()).questions; }
     catch (e) { bank = []; $("loginErr").textContent = "تعذر تحميل الأسئلة: " + (e.message || e); }
     byId = Object.fromEntries(bank.map(q => [String(q.id), q]));
+    // دخول مباشر من تمكّن: الرابط ينتهي بـ #sso=رمز مؤقت
+    const sso = (location.hash.match(/^#sso=([0-9a-f-]{36})$/i) || [])[1];
+    if (sso) {
+      history.replaceState(null, "", location.pathname + location.search);
+      const prev = S.get();
+      try {
+        S.logout();
+        const now = await S.ssoLogin(sso);
+        if (!prev || prev.national_id !== now.national_id) { localStorage.removeItem(EXAM_KEY); localStorage.removeItem(PRACTICE_KEY); }
+      }
+      catch (e) { view("vLogin"); $("loginErr").textContent = e.message; return; }
+    }
     if (!S.get()) { view("vLogin"); return; }
     try { await afterLogin(); } catch (e) { S.logout(); view("vLogin"); $("loginErr").textContent = e.message; }
   }
