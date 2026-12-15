@@ -46,7 +46,14 @@
     <!-- إكسل -->
     <div class="card tab" id="excelTab">
       <h2>رفع ملف إكسل</h2>
-      <p><a class="btn secondary" href="questions-template.xlsx" download>⬇️ تحميل قالب الأسئلة</a></p>
+      <div class="subjTools">
+        <b>نموذج إكسل لكل مادة</b> <span class="muted">(فيه الأعمدة المعتمدة ومثالان، والمادة مكتوبة مسبقًا)</span>
+        <div class="row" style="margin-top:8px" id="tplBtns"></div>
+        <b style="display:block;margin-top:14px">تعديل واستبدال أسئلة موجودة</b>
+        <span class="muted">نزّل أسئلة المادة، عدّل أو بدّل ما تريد في الملف، ثم ارفعه هنا: الصفوف التي فيها «رقم السؤال» تُحدَّث، والصفوف بدون رقم تُضاف جديدة.</span>
+        <div class="row" style="margin-top:8px" id="expBtns"></div>
+        <p style="margin-top:12px"><a class="btn secondary" href="questions-template.xlsx" download>⬇️ القالب العام (كل المواد)</a></p>
+      </div>
       <p class="muted" style="margin-top:8px">الأعمدة: المادة، التصنيف، المهارة، السؤال، أ، ب، ج، د، الإجابة، الشرح، المصدر.
         وعمودا «الكتاب» (مثل كيمياء 2) و«الصعوبة» (سهلة/متوسطة/صعبة) اختياريان، ويمكن تسمية الورقة باسم الكتاب.
         <b>عمود المادة اختياري:</b> إذا تركته فارغًا تُعرف المادة من اسم الورقة (مثل ورقة باسم «كيمياء») أو من نص السؤال، وتستطيع تعديلها في المعاينة قبل الحفظ.
@@ -150,7 +157,9 @@
       <h2>الأسئلة الحالية</h2>
       <div class="row" style="margin-top:0">
         <select id="listSubject" style="max-width:220px"><option value="">كل المواد</option></select>
+        <input type="text" id="listSearch" placeholder="بحث في نص السؤال أو رقمه" style="max-width:240px"/>
         <button class="secondary" id="refreshBtn" type="button">تحديث</button>
+        <button class="secondary" id="listExport" type="button">⬇️ تنزيل كإكسل للتعديل</button>
         <span class="muted" id="listCount"></span>
       </div>
       <div style="overflow:auto;margin-top:12px"><table id="listTable"></table></div>
@@ -158,6 +167,8 @@
   </section>
 </div>
 
+<dialog id="editDlg" style="max-width:760px;width:96vw;border:0;border-radius:16px;padding:20px"><h2 id="editTitle" style="margin-top:0"></h2><form id="editForm"></form></dialog>
+<style>.subjTools{background:#f6f9fc;border:1px solid #dde6f0;border-radius:12px;padding:14px;margin-bottom:12px}</style>
 <datalist id="catList"></datalist><datalist id="skillList"></datalist>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -216,6 +227,7 @@
     category: ["التصنيف", "تصنيف", "الوحدة", "category"],
     skill: ["المهارة", "مهارة", "skill"],
     text: ["السؤال", "نص السؤال", "سؤال", "question", "text"],
+    id: ["رقم السؤال", "رقم", "المعرف", "id"],
     option_a: ["أ", "ا", "الخيار أ", "a", "option_a"],
     option_b: ["ب", "الخيار ب", "b", "option_b"],
     option_c: ["ج", "الخيار ج", "c", "option_c"],
@@ -264,7 +276,7 @@
       if (!subject && sheetSubject) subject = sheetSubject;
       if (!subject) { subject = T.guessSubject([q.text, q.option_a, q.option_b, q.option_c, q.option_d].join(" ")); guessed = true; }
       items.push({ where: (sheetName ? sheetName + " / " : "") + "صف " + (i + 2), guessed,
-        q: { ...q, subject, correct: T.normalizeAnswer(q.correct), book: bk && bk.subject === subject ? bk.book : null,
+        q: { ...q, id: /^\d+$/.test(q.id || "") ? Number(q.id) : null, subject, correct: T.normalizeAnswer(q.correct), book: bk && bk.subject === subject ? bk.book : null,
              difficulty: T.normalizeDifficulty(q.difficulty) } });
     });
     return items;
@@ -287,7 +299,7 @@
         <div style="overflow:auto;max-height:480px;margin-top:10px"><table>
           <tr><th>#</th><th>المادة</th><th>الكتاب</th><th>الصعوبة</th><th>السؤال</th><th>أ</th><th>ب</th><th>ج</th><th>د</th><th>الإجابة</th><th>ملاحظات</th></tr>
           ${items.map((it, i) => `<tr style="${it.errors.length ? "background:#fdecec" : ""}">
-            <td class="muted" style="white-space:nowrap">${esc(it.where)}</td>
+            <td class="muted" style="white-space:nowrap">${esc(it.where)}${it.q.id ? `<br><b style="color:var(--accent2)">تحديث #${it.q.id}</b>` : ""}</td>
             <td style="white-space:nowrap"><select data-i="${i}" data-k="subject" style="width:auto;padding:4px">${subjOpts(it.q.subject)}</select>${it.guessed && it.q.subject ? " ✳" : ""}</td>
             <td><select data-i="${i}" data-k="book" style="width:auto;padding:4px">${bookOpts(it.q.subject, it.q.book)}</select></td>
             <td><select data-i="${i}" data-k="difficulty" style="width:auto;padding:4px">${diffOpts(it.q.difficulty)}</select></td>
@@ -295,7 +307,7 @@
             <td><select data-i="${i}" data-k="correct" style="width:auto;padding:4px">${ansOpts(it.q.correct)}</select></td>
             <td class="lv-weak" style="font-size:13px">${esc(it.errors.join("، "))}</td></tr>`).join("")}
         </table></div>
-        <div class="row"><button type="button" class="imSave" ${!db || !good.length ? "disabled" : ""}>حفظ ${good.length} سؤال</button>
+        <div class="row"><button type="button" class="imSave" ${!db || !good.length ? "disabled" : ""}>حفظ ${good.length} سؤال${good.some(it => it.q.id) ? ` (منها ${good.filter(it => it.q.id).length} تحديث)` : ""}</button>
           <button type="button" class="secondary imCancel">إلغاء</button></div>
         <div class="imMsg"></div>`;
       box.querySelectorAll("select[data-i]").forEach(sel => sel.onchange = () => {
@@ -305,17 +317,26 @@
       });
       box.querySelector(".imCancel").onclick = () => { box.innerHTML = ""; onDone && onDone(); };
       box.querySelector(".imSave").onclick = async () => {
-        const rows = items.filter(it => !it.errors.length).map(it => clean(it.q));
+        const goodItems = items.filter(it => !it.errors.length);
+        const rows = goodItems.filter(it => !it.q.id).map(it => clean(it.q));
+        const upd = goodItems.filter(it => it.q.id);
         box.querySelector(".imSave").disabled = true;
         const m = box.querySelector(".imMsg");
         for (let i = 0; i < rows.length; i += 500) {
           const { error } = await db.from("questions").insert(rows.slice(i, i + 500));
           if (error) { m.className = "error"; m.textContent = `توقف الحفظ بعد ${i} سؤال: ${error.message}`; return; }
         }
+        for (let i = 0; i < upd.length; i += 20) {
+          const res = await Promise.all(upd.slice(i, i + 20).map(it => db.from("questions").update(clean(it.q)).eq("id", it.q.id).select("id")));
+          const bad = res.find(x => x.error);
+          if (bad) { m.className = "error"; m.textContent = `توقف التحديث: ${bad.error.message}`; return; }
+          const missing = upd.slice(i, i + 20).filter((it, k) => !res[k].data || !res[k].data.length);
+          if (missing.length) { m.className = "error"; m.textContent = `أرقام غير موجودة في البنك: ${missing.map(it => it.q.id).join("، ")}. احذف الرقم من الملف لإضافتها كأسئلة جديدة.`; return; }
+        }
         const left = items.filter(it => it.errors.length);
         items.splice(0, items.length, ...left);
-        if (left.length) { draw(); const m2 = box.querySelector(".imMsg"); m2.className = "success"; m2.textContent = `تم حفظ ${rows.length} سؤال. بقي ${left.length} يحتاج تعديل.`; }
-        else { box.innerHTML = `<p class="success" style="margin-top:12px">تم حفظ ${rows.length} سؤال ✔</p>`; onDone && onDone(); }
+        if (left.length) { draw(); const m2 = box.querySelector(".imMsg"); m2.className = "success"; m2.textContent = `تم حفظ ${rows.length} سؤال جديد وتحديث ${upd.length}. بقي ${left.length} يحتاج تعديل.`; }
+        else { box.innerHTML = `<p class="success" style="margin-top:12px">تم حفظ ${rows.length} سؤال جديد${upd.length ? ` وتحديث ${upd.length} سؤال` : ""} ✔</p>`; onDone && onDone(); }
       };
     };
     draw();
@@ -386,6 +407,8 @@
     if (!db) { $("listTable").innerHTML = ""; $("listCount").textContent = "قاعدة البيانات غير مربوطة."; return; }
     let query = db.from("questions").select("*", { count: "exact" }).order("id", { ascending: false }).limit(200);
     if ($("listSubject").value) query = query.eq("subject", $("listSubject").value);
+    const term = $("listSearch").value.trim();
+    if (/^\d+$/.test(term)) query = query.eq("id", Number(term)); else if (term) query = query.ilike("text", `%${term}%`);
     const { data, error, count } = await query;
     if (error) { $("listCount").textContent = error.message; return; }
     $("listCount").textContent = `العدد: ${count}` + (count > 200 ? " (يظهر آخر 200)" : "");
@@ -393,7 +416,9 @@
       data.map(q => `<tr><td>${q.id}</td><td>${esc(T.SUBJECTS[q.subject])}</td><td>${esc(q.book || "")}</td><td>${esc(T.DIFFICULTY[q.difficulty] || "")}</td><td>${esc(q.category || "")}${q.skill ? " / " + esc(q.skill) : ""}</td>
         <td>${q.image_url ? `<a href="${esc(q.image_url)}" target="_blank" style="color:var(--accent2)">[صورة]</a> ` : ""}${esc(q.text || "")}</td>
         <td>${T.LETTERS[q.correct]}</td><td>${esc(q.source || "")}</td>
-        <td><button class="danger" data-del="${q.id}" type="button" style="padding:6px 12px">حذف</button></td></tr>`).join("");
+        <td style="white-space:nowrap"><button class="secondary" data-edit="${q.id}" type="button" style="padding:6px 12px">✏️ تعديل</button>
+          <button class="danger" data-del="${q.id}" type="button" style="padding:6px 12px">حذف</button></td></tr>`).join("");
+    $("listTable").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => editQuestion(data.find(q => String(q.id) === b.dataset.edit)));
     $("listTable").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
       if (!confirm("حذف هذا السؤال؟")) return;
       const { error } = await db.from("questions").delete().eq("id", b.dataset.del);
@@ -401,6 +426,79 @@
     });
   }
   $("refreshBtn").onclick = loadList;
+  $("listSearch").onkeydown = e => { if (e.key === "Enter") loadList(); };
+  $("listExport").onclick = () => exportSubject($("listSubject").value || null);
+
+  // ---------- نماذج وتصدير لكل مادة ----------
+  const XL_HEAD = ["رقم السؤال", "المادة", "الكتاب", "الصعوبة", "التصنيف", "المهارة", "السؤال", "أ", "ب", "ج", "د", "الإجابة", "الشرح", "المصدر"];
+  const XL_WIDTH = [10, 10, 12, 9, 16, 20, 50, 16, 16, 16, 16, 8, 30, 16].map(w => ({ wch: w }));
+  const SAMPLES = {
+    math: [["", "رياضيات", "رياضيات 1", "سهلة", "جبر", "حل المعادلات الخطية", "إذا كان 2س + 3 = 11 فإن س =", "3", "4", "5", "8", "ب", "2س = 8 ومنه س = 4", ""]],
+    physics: [["", "فيزياء", "فيزياء 1", "متوسطة", "ميكانيكا", "قانون نيوتن الثاني", "قوة مقدارها 10 نيوتن تؤثر في جسم كتلته 2 كجم، تسارعه =", "2 م/ث²", "5 م/ث²", "10 م/ث²", "20 م/ث²", "ب", "ت = ق ÷ ك = 10 ÷ 2", ""]],
+    chemistry: [["", "كيمياء", "كيمياء 1", "سهلة", "بنية الذرة", "العدد الذري", "العدد الذري لعنصر الكربون هو", "12", "6", "8", "14", "ب", "عدد البروتونات في نواة الكربون 6", ""]],
+    biology: [["", "أحياء", "أحياء 1", "متوسطة", "الخلية", "عضيات الخلية", "العضية المسؤولة عن إنتاج الطاقة في الخلية هي", "الرايبوسوم", "الميتوكوندريا", "جهاز جولجي", "الفجوة", "ب", "الميتوكوندريا مركز التنفس الخلوي", ""]]
+  };
+  const HELP = [["تعليمات"], ["1) لا تغيّر عناوين الصف الأول."], ["2) اترك «رقم السؤال» فارغًا للسؤال الجديد. إذا كتبت رقم سؤال موجود يُستبدل بمحتوى هذا الصف."],
+    ["3) الإجابة: أ أو ب أو ج أو د. الصعوبة: سهلة / متوسطة / صعبة (اختياري)."], ["4) التصنيف والمهارة مهمّان: منهما تُحسب نقاط القوة والضعف لكل طالب."],
+    ["5) الكسور مثل 3/4 اكتبها مسبوقة بعلامة ' حتى لا يحوّلها إكسل لتاريخ."]];
+  const xlName = k => ({ math: "رياضيات", physics: "فيزياء", chemistry: "كيمياء", biology: "أحياء" })[k];
+  function writeBook(sheets, file) {
+    if (!window.XLSX) return alert("تعذر تحميل أداة الإكسل، تحقق من الاتصال.");
+    const wb = XLSX.utils.book_new();
+    sheets.forEach(([name, aoa]) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if (name !== "تعليمات") ws["!cols"] = XL_WIDTH; else ws["!cols"] = [{ wch: 90 }]; XLSX.utils.book_append_sheet(wb, ws, name); });
+    XLSX.writeFile(wb, file);
+  }
+  function templateFor(k) { writeBook([[xlName(k), [XL_HEAD, ...SAMPLES[k]]], ["تعليمات", HELP]], `نموذج-أسئلة-${xlName(k)}.xlsx`); }
+  async function exportSubject(k) {
+    if (!db) return alert("قاعدة البيانات غير مربوطة.");
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      let q = db.from("questions").select("*").order("id").range(from, from + 999);
+      if (k) q = q.eq("subject", k);
+      const { data, error } = await q; if (error) return alert(error.message);
+      all.push(...data); if (data.length < 1000) break;
+    }
+    const subs = k ? [k] : Object.keys(T.SUBJECTS);
+    const sheets = subs.map(s => [xlName(s), [XL_HEAD, ...all.filter(q => q.subject === s).map(q => [q.id, xlName(q.subject), q.book || "", T.DIFFICULTY[q.difficulty] || "",
+      q.category || "", q.skill || "", q.text || "", q.option_a || "", q.option_b || "", q.option_c || "", q.option_d || "",
+      T.LETTERS[q.correct] || "", q.explanation || "", q.source || ""])]]);
+    writeBook([...sheets, ["تعليمات", HELP]], `أسئلة-${k ? xlName(k) : "كل-المواد"}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+  $("tplBtns").innerHTML = Object.keys(T.SUBJECTS).map(k => `<button type="button" class="secondary" data-tpl="${k}">⬇️ نموذج ${T.SUBJECTS[k]}</button>`).join("");
+  $("expBtns").innerHTML = Object.keys(T.SUBJECTS).map(k => `<button type="button" class="secondary" data-exp="${k}">⬇️ أسئلة ${T.SUBJECTS[k]} الحالية</button>`).join("");
+  document.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => templateFor(b.dataset.tpl));
+  document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => exportSubject(b.dataset.exp));
+
+  // ---------- تعديل سؤال ----------
+  function editQuestion(q) {
+    const dlg = $("editDlg");
+    const f = $("editForm");
+    f.innerHTML = $("manualForm").innerHTML.replace(/<div class="row"><button type="submit"[\s\S]*$/, "") +
+      `<label class="field"><span>صورة جديدة (اختياري — تستبدل الحالية)</span><input type="file" name="newImage" accept="image/*"/></label>
+       ${q.image_url ? `<p><img src="${esc(q.image_url)}" class="qimg" alt=""/> <label><input type="checkbox" name="dropImage"/> حذف الصورة</label></p>` : ""}
+       <div class="row"><button type="submit">حفظ التعديل</button><button type="button" class="secondary" id="editCancel">إلغاء</button></div><div id="editMsg"></div>`;
+    f.querySelectorAll("[required]").forEach(x => { if (q.image_url) x.removeAttribute("required"); });
+    f.querySelector(".subjSel").value = q.subject; fillBooks(f);
+    f.querySelector(".subjSel").onchange = () => fillBooks(f);
+    for (const k of ["book", "difficulty", "category", "skill", "text", "option_a", "option_b", "option_c", "option_d", "correct", "explanation", "source"]) if (f[k]) f[k].value = q[k] || "";
+    $("editTitle").textContent = `تعديل السؤال #${q.id}`;
+    $("editCancel").onclick = () => dlg.close();
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const o = formData(f); delete o.newImage; delete o.dropImage;
+      const file = f.newImage.files[0];
+      if (file) {
+        const path = `${o.subject}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(file.name.split(".").pop() || "png").toLowerCase()}`;
+        const up = await db.storage.from("question-images").upload(path, file, { contentType: file.type });
+        if (up.error) return msg("editMsg", "تعذر رفع الصورة: " + up.error.message);
+        o.image_url = db.storage.from("question-images").getPublicUrl(path).data.publicUrl;
+      } else if (f.dropImage && f.dropImage.checked) o.image_url = null;
+      const { error } = await db.from("questions").update(o).eq("id", q.id);
+      if (error) return msg("editMsg", "لم يُحفظ: " + error.message);
+      dlg.close(); loadList();
+    };
+    dlg.showModal();
+  }
 
   // ---------- البلاغات ----------
   async function loadReports() {

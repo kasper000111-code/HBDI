@@ -10,7 +10,7 @@
   const EXAM_KEY = "najm_exam_v1";
   const PRACTICE_KEY = "najm_practice_v1";
   const COLORS = { math: "var(--math)", physics: "var(--physics)", chemistry: "var(--chemistry)", biology: "var(--biology)" };
-  const MODE_NAMES = { practice: "تدريب", mock: "محاكي الاختبار", bank: "تدريب على الأخطاء" };
+  const MODE_NAMES = { practice: "تدريب", mock: "محاكي الاختبار", bank: "تدريب على الأخطاء", exam: "اختبار الموجه" };
   const AVATARS = ["🧑‍🎓", "👨‍🎓", "👩‍🎓", "🦁", "🦅", "🐎", "🚀", "🌟"];
   const CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "القطيف", "الجبيل",
     "الطائف", "تبوك", "بريدة", "عنيزة", "حائل", "أبها", "خميس مشيط", "نجران", "جازان", "ينبع", "الباحة", "عرعر", "سكاكا", "القريات", "الخرج"];
@@ -142,7 +142,7 @@
   async function pageHome() {
     loading();
     try {
-      const [atts, wrong, stars] = await Promise.all([S.attempts(), S.wrongBank(), S.stars()]);
+      const [atts, wrong, stars, exams] = await Promise.all([S.attempts(), S.wrongBank(), S.stars(), S.exams().catch(() => [])]);
       const answered = atts.reduce((n, a) => n + a.total, 0), correct = atts.reduce((n, a) => n + a.correct, 0);
       const mocks = atts.filter(a => a.mode === "mock");
       const wrongN = wrong.filter(id => byId[id]).length;
@@ -150,6 +150,12 @@
         <div class="page-title">أهلًا ${esc(profile.full_name)} ${profile.avatar || ""}</div>
         <div class="page-sub">جاهز تتدرب اليوم؟ كل سؤال تحله يقربك من هدفك.</div>
         ${T.isConfigured() ? "" : `<div class="notice">الموقع يعمل على أسئلة تجريبية (وضع التجربة).</div>`}
+        ${exams.map(e => `<div class="card examCall">
+          <div><span class="ic">🏆</span><b>${esc(e.title)}</b>
+            <div class="muted">${e.question_ids.length} سؤال · ${Math.round(e.question_ids.length * e.seconds_per_q / 60)} دقيقة · يغلق ${fmtDate(e.closes_at)}</div>
+            ${e.my_attempts ? `<div class="lv-weak" style="font-size:14px">أدّيته ${e.my_attempts === 1 ? "مرة" : e.my_attempts + " مرات"}. الترتيب في الأوائل يحتسب أول محاولة فقط، والإعادة تظهر للموجه.</div>`
+              : `<div style="font-size:14px">الأعلى درجة ثم الأسرع يتصدر الأوائل. المحاولة الأولى هي المحسوبة.</div>`}</div>
+          <button class="btn-gold" data-exam="${e.id}">${e.my_attempts ? "إعادة (تدريب)" : "ابدأ الاختبار"}</button></div>`).join("")}
         <div class="tiles">
           <div class="tile"><b>${atts.length}</b><span>تدريب واختبار</span></div>
           <div class="tile"><b>${answered ? pct(correct, answered) + "%" : "—"}</b><span>نسبة الصواب</span></div>
@@ -164,6 +170,13 @@
         ${atts[0] ? `<div class="sec"><h3>آخر نشاط</h3>${attemptCard(atts[0])}</div>` : ""}
         ${stars.length ? `<p class="muted sec">لديك ${stars.filter(id => byId[id]).length} سؤال مميز بنجمة، تجدها في «درّب نفسك بنفسك».</p>` : ""}`;
       main().querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+      main().querySelectorAll("[data-exam]").forEach(b => b.onclick = async () => {
+        const e = exams.find(x => String(x.id) === b.dataset.exam);
+        const ids = e.question_ids.filter(id => byId[id]);
+        if (!ids.length) return alert("أسئلة هذا الاختبار غير متاحة الآن.");
+        if (e.my_attempts && !(await confirmBox("سبق أن أديت هذا الاختبار.\nالإعادة لا تغيّر ترتيبك، وتظهر للموجه كتكرار.\n\nهل تريد الإعادة؟", "نعم", "لا"))) return;
+        startExam("teacher", [{ ids: shuffle(ids), deadline: null, done: false }], { examId: e.id, title: e.title, spq: e.seconds_per_q });
+      });
       const hb = $("homeBank"); if (hb) hb.onclick = () => startPractice("bank", "تدريب على الأخطاء", shuffle(wrong.filter(id => byId[id])));
       bindAttemptCards();
     } catch (e) { showErr(e); }
@@ -225,10 +238,11 @@
   const sec = () => exam.sections[exam.sec];
   const curId = () => sec().ids[exam.idx];
   const answered = id => exam.answers[id] != null;
-  const examTitle = () => exam.type === "full" ? "محاكي اختبار (كامل)" : "محاكي اختبار (جزئي)";
+  const examTitle = () => exam.examId ? exam.title : exam.type === "full" ? "محاكي اختبار (كامل)" : "محاكي اختبار (جزئي)";
+  const spq = () => (exam && exam.spq) || SECONDS_PER_Q;
 
-  function startExam(type, sections) {
-    exam = { type, sections, sec: 0, idx: 0, answers: {}, seconds: {}, visited: {}, marked: {}, font: 2, phase: "instr", qStart: null };
+  function startExam(type, sections, meta) {
+    exam = { type, sections, sec: 0, idx: 0, answers: {}, seconds: {}, visited: {}, marked: {}, font: 2, phase: "instr", qStart: null, ...(meta || {}) };
     saveExam();
     resumeExam();
   }
@@ -243,13 +257,13 @@
   }
   function examInstr() {
     const total = exam.sections.reduce((n, s) => n + s.ids.length, 0);
-    const mins = Math.round(exam.sections[0].ids.length * SECONDS_PER_Q / 60);
+    const mins = Math.round(exam.sections[0].ids.length * spq() / 60);
     $("vExam").className = "exam";
     $("vExam").innerHTML = examBar() + `<div class="exWrap">
       <h2>تعليمات الاختبار</h2>
       <ul>
         <li>عدد الأقسام: ${exam.sections.length}، ومجموع الأسئلة: ${total} سؤال.</li>
-        <li>زمن كل قسم ${mins} دقيقة تقريبًا (${SECONDS_PER_Q} ثانية لكل سؤال)، ويظهر الوقت المتبقي أعلى اللوحة الجانبية.</li>
+        <li>زمن كل قسم ${mins} دقيقة تقريبًا (${spq()} ثانية لكل سؤال)، ويظهر الوقت المتبقي أعلى اللوحة الجانبية.</li>
         <li>تستطيع التنقل بين أسئلة القسم من الأرقام الجانبية، وتمييز أي سؤال للمراجعة.</li>
         <li>عند انتهاء وقت القسم أو الضغط على «إنهاء القسم» لا يمكن الرجوع إلى أسئلته.</li>
         <li>الأسئلة غير المجاب عنها تُحسب خاطئة وتُضاف إلى ملف أخطائك.</li>
@@ -270,7 +284,7 @@
       $("vExam").innerHTML = examBar(`⏱ سيبدأ القسم خلال ${n} ثوانٍ`) + `<div class="exWrap exInfo">
         <b>القسم ${names[exam.sec] || exam.sec + 1}</b>
         <div>عدد الأسئلة: ${s.ids.length} سؤال</div>
-        <div>الزمن للقسم: ${Math.round(s.ids.length * SECONDS_PER_Q / 60)} دقيقة</div></div>`;
+        <div>الزمن للقسم: ${Math.round(s.ids.length * spq() / 60)} دقيقة</div></div>`;
     };
     draw();
     clearInterval(timerId);
@@ -279,7 +293,8 @@
       if (n > 0) return draw();
       clearInterval(timerId);
       exam.phase = "run"; exam.idx = 0; exam.qStart = Date.now();
-      s.deadline = Date.now() + s.ids.length * SECONDS_PER_Q * 1000;
+      if (exam.examId && exam.sec === 0) S.examStart(exam.examId).catch(() => {});
+      s.deadline = Date.now() + s.ids.length * spq() * 1000;
       saveExam(); examRun();
     }, 1000);
   }
@@ -404,16 +419,17 @@
     clearInterval(timerId);
     const ids = exam.sections.flatMap(s => s.ids);
     const answers = ids.map(id => ({ question_id: id, chosen: exam.answers[id] || null, correct: exam.answers[id] === byId[id].correct, seconds: exam.seconds[id] ?? null }));
-    const title = exam.type === "full" ? "محاكي الاختبار — اختبار كامل" : "محاكي الاختبار — قسم واحد";
+    const title = exam.examId ? exam.title : exam.type === "full" ? "محاكي الاختبار — اختبار كامل" : "محاكي الاختبار — قسم واحد";
+    const examId = exam.examId;
     exam = null; localStorage.removeItem(EXAM_KEY);
-    await submitAndShow("mock", title, answers);
+    await submitAndShow(examId ? "exam" : "mock", title, answers, examId);
   }
 
-  async function submitAndShow(mode, title, answers) {
+  async function submitAndShow(mode, title, answers, examId) {
     view("vApp");
     main().innerHTML = `<div class="card"><p class="muted">جارٍ حفظ النتيجة…</p></div>`;
     let id = null, err = null;
-    try { id = await S.submit(mode, title, answers); } catch (e) { err = e; }
+    try { id = examId ? await S.submitExam(examId, answers) : await S.submit(mode, title, answers); } catch (e) { err = e; }
     const right = answers.filter(a => a.correct).length;
     const rows = answers.map(a => { const q = byId[a.question_id]; return { subject: q.subject, category: T.catOf(q), skill: T.skillOf(q), answered: 1, correct: a.correct ? 1 : 0 }; });
     main().innerHTML = `

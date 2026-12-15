@@ -401,5 +401,5 @@ create policy "admins delete question images" on storage.objects for delete to a
 insert into public.admins (email) values ('your-email@example.com') on conflict do nothing;
 
 -- =====================================================================
--- 10) ربط منصة تمكّن للقدرات (دخول موحّد): شغّل أيضًا ملف tamakkon-link.sql
+-- 10) ربط منصة تمكّن للقدرات (دخول موحّد): شغّل أيضًا ملف upgrade-tamakkon-exams.sql
 -- =====================================================================

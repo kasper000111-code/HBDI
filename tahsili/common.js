@@ -266,6 +266,19 @@ window.Tahsili = (function () {
       return await rpc("student_submit", { p_mode: mode, p_title: title,
         p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
     },
+    // اختبارات الموجه المفتوحة الآن (اختبار الأسبوع وغيره)
+    async exams() {
+      if (useDemo()) return [];
+      return (await rpc("student_exams")).map(e => ({ ...e, question_ids: (e.question_ids || []).map(String) }));
+    },
+    async examStart(examId) {
+      if (useDemo()) return;
+      await rpc("student_exam_start", { p_exam_id: Number(examId) });
+    },
+    async submitExam(examId, answers) {
+      return await rpc("student_submit_exam", { p_exam_id: Number(examId),
+        p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
+    },
     async wrongBank() {
       if (useDemo()) return demoData().bank.map(String);
       return (await rpc("student_wrong_bank")).map(String);
