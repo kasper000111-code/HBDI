@@ -131,7 +131,7 @@
     view("vApp");
     document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === page));
     clearInterval(timerId);
-    const pages = { mistakes: pageMistakes, home: pageHome, sim: pageSim, train: pageTrain, log: pageLog, stats: pageStats, practice: pagePractice, result: pageLog };
+    const pages = { top: pageTop, mistakes: pageMistakes, home: pageHome, sim: pageSim, train: pageTrain, log: pageLog, stats: pageStats, practice: pagePractice, result: pageLog };
     (pages[page] || pageHome)(arg);
   }
   const main = () => $("main");
@@ -178,6 +178,48 @@
         startExam("teacher", [{ ids: shuffle(ids), deadline: null, done: false }], { examId: e.id, title: e.title, spq: e.seconds_per_q });
       });
       bindAttemptCards();
+    } catch (e) { showErr(e); }
+  }
+
+  // ---------- الأوائل ----------
+  const PLACE = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+  let topExam = null;
+  // يضيف «مكرر» لمن تساوى مع من قبله في نفس المركز
+  function placeLabel(rows, i) {
+    const r = rows[i]; if (r.rnk == null) return "—";
+    const tie = i > 0 && rows[i - 1].rnk === r.rnk;
+    return "المركز " + (PLACE[r.rnk - 1] || r.rnk) + (tie ? " مكرر" : "");
+  }
+  async function pageTop() {
+    loading();
+    try {
+      const all = await S.leaderboard();
+      const exams = [...new Map(all.map(r => [r.exam_id, r])).values()];
+      if (!exams.length) { main().innerHTML = `<div class="page-title">🏆 الأوائل</div><div class="card"><p class="muted">لا توجد نتائج بعد. عند انتهاء اختبار الأسبوع يظهر هنا أصحاب المراكز الأولى.</p></div>`; return; }
+      if (!exams.some(e => e.exam_id === topExam)) topExam = exams[0].exam_id;
+      const ex = exams.find(e => e.exam_id === topExam);
+      const rows = all.filter(r => r.exam_id === topExam);
+      const ranked = rows.filter(r => r.rnk != null);
+      const me = rows.find(r => r.is_me);
+      const pctOf = r => r.total ? Math.round(r.correct / r.total * 100) : 0;
+      const mmss = s => s == null ? "—" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      const podium = [1, 2, 3].map(k => ({ k, list: ranked.filter(r => r.rnk === k) })).filter(p => p.list.length);
+      main().innerHTML = `
+        <div class="row between"><div class="page-title">🏆 الأوائل</div>
+          ${exams.length > 1 ? `<select id="topSel" style="width:auto">${exams.map(e => `<option value="${e.exam_id}" ${e.exam_id === topExam ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>` : ""}</div>
+        <div class="page-sub">${esc(ex.title)} · شارك ${ex.participants} طالبًا · الأعلى درجة ثم الأسرع، بالمحاولة الأولى فقط.</div>
+        ${me ? `<div class="card myRank ${me.rnk != null && me.rnk <= 3 ? "gold" : ""}">${me.rnk != null
+            ? `ترتيبك: <b>${placeLabel(ranked, ranked.indexOf(me))}</b> من ${ranked.length} · درجتك ${me.correct}/${me.total} (${pctOf(me)}%) في ${mmss(me.seconds)}`
+            : `أعدت هذا الاختبار ${me.attempts === 2 ? "مرتين" : me.attempts + " مرات"}، فلا يدخل اسمك الترتيب. درجتك في المحاولة الأولى ${me.correct}/${me.total}.`}</div>`
+          : `<div class="card myRank"><span class="muted">لم تؤدِّ هذا الاختبار.</span></div>`}
+        <div class="podium">${podium.map(p => `<div class="pod p${p.k}"><div class="medal">${["🥇", "🥈", "🥉"][p.k - 1]}</div>
+          <div class="pl">المركز ${PLACE[p.k - 1]}${p.list.length > 1 ? ` <small>(${p.list.length} مكرر)</small>` : ""}</div>
+          ${p.list.map(r => `<div class="nm">${esc(r.full_name)}${r.is_me ? " ⭐" : ""}</div><div class="muted" style="font-size:13px">${esc(r.class_name || "")} · ${pctOf(r)}% · ${mmss(r.seconds)}</div>`).join("")}</div>`).join("")}</div>
+        <div class="card sec"><h3 style="margin-top:0">أول 10</h3><table class="topTbl">
+          <tr><th>المركز</th><th>الاسم</th><th>الفصل</th><th>الدرجة</th><th>الزمن</th></tr>
+          ${ranked.map((r, i) => `<tr class="${r.rnk <= 3 ? "t3" : ""} ${r.is_me ? "me" : ""}"><td>${placeLabel(ranked, i)}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.class_name || "")}</td><td>${r.correct}/${r.total} (${pctOf(r)}%)</td><td>${mmss(r.seconds)}</td></tr>`).join("")}
+        </table></div>`;
+      const sel = $("topSel"); if (sel) sel.onchange = () => { topExam = Number(sel.value); pageTop(); };
     } catch (e) { showErr(e); }
   }
 
@@ -737,7 +779,7 @@
       <div class="sol hidden"></div></div>`;
   }
 
-  // ---------- تحليلاتي ----------
+  // ---------- تحليل النتائج ----------
   function analysisHtml(rows) {
     if (!rows.length) return `<p class="muted">لا توجد إجابات بعد.</p>`;
     const subj = T.groupStats(rows, r => r.subject);
@@ -765,7 +807,7 @@
       const answered = rows.reduce((n, r) => n + r.answered, 0), correct = rows.reduce((n, r) => n + r.correct, 0);
       const mocks = atts.filter(a => a.mode === "mock").slice(0, 10).reverse();
       main().innerHTML = `
-        <div class="page-title">تحليلاتي</div><div class="page-sub">نتائجك في كل مادة وتصنيف ومهارة.</div>
+        <div class="page-title">تحليل النتائج</div><div class="page-sub">نتائجك في كل مادة وتصنيف ومهارة.</div>
         <div class="tiles">
           <div class="tile"><b>${answered}</b><span>سؤال أجبت عليه</span></div>
           <div class="tile"><b>${answered ? pct(correct, answered) + "%" : "—"}</b><span>نسبة الصواب</span></div>

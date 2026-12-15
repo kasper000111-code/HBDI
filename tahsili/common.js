@@ -284,6 +284,12 @@ window.Tahsili = (function () {
       return await rpc("student_submit_exam", { p_exam_id: Number(examId),
         p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
     },
+    // أوائل آخر اختبارات الصف
+    async leaderboard() {
+      if (useDemo()) return [];
+      try { return await rpc("student_leaderboard"); }
+      catch (e) { if (/student_leaderboard/.test(e.message || "")) return []; throw e; }
+    },
     // الأسئلة التي أخطأ فيها ثم حلّها صحيحًا
     async corrected() {
       if (useDemo()) return (demoData().corrected || []);

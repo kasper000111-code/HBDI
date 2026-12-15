@@ -199,7 +199,7 @@
   function rankRows(rows) {
     const once = rows.filter(r => r.attempts === 1).sort((a, b) => b.first_correct - a.first_correct || (a.first_seconds ?? 1e9) - (b.first_seconds ?? 1e9) || new Date(a.first_at) - new Date(b.first_at));
     let rank = 0, prev = null;
-    once.forEach((r, i) => { const key = r.first_correct + "|" + r.first_seconds; if (key !== prev) rank = i + 1; prev = key; r.rank = rank; r.top = rank <= TOP; });
+    once.forEach((r, i) => { const key = r.first_correct + "|" + r.first_seconds; if (key !== prev) rank = i + 1; r.tie = key === prev; prev = key; r.rank = rank; r.top = rank <= TOP; });
     const rep = rows.filter(r => r.attempts > 1).sort((a, b) => b.attempts - a.attempts || b.first_correct - a.first_correct);
     return { once, rep };
   }
@@ -230,7 +230,7 @@
         <p class="legend" style="font-size:14px"><span>🟩 أول ${TOP} (الأعلى درجة ثم الأسرع، بمحاولة واحدة)</span><span>🟥 كرّر الاختبار: لا يدخل الترتيب</span></p>
         ${rows.length ? `<div style="overflow:auto"><table>
           <tr><th>المركز</th><th>الاسم</th><th>الفصل</th><th>الدرجة</th><th>النسبة</th><th>الزمن</th><th>وقت الاختبار</th><th>المحاولات</th></tr>
-          ${once.map(r => `<tr class="${r.top ? "top" : ""}"><td class="rk">${r.top ? `<span class="rkBadge">${r.rank}</span>` : r.rank}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.class_name || "")}</td>
+          ${once.map(r => `<tr class="${r.top ? "top" : ""}"><td class="rk">${r.top ? `<span class="rkBadge">${r.rank}</span>` : r.rank}${r.tie ? " مكرر" : ""}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.class_name || "")}</td>
             <td>${r.first_correct}/${r.total}</td><td>${pctOf(r)}%</td><td>${mmss(r.first_seconds)}</td><td style="font-size:13px">${fmt(r.first_at)}</td><td>1</td></tr>`).join("")}
           ${rep.map(r => `<tr class="rep"><td>—</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.class_name || "")}</td>
             <td>${r.first_correct}/${r.total}</td><td>${pctOf(r)}%</td><td>${mmss(r.first_seconds)}</td><td style="font-size:13px">${fmt(r.first_at)}</td>
@@ -249,7 +249,7 @@
         if (!window.XLSX) return alert("تعذر تحميل أداة Excel.");
         const head = ["المركز", "الاسم", "الفصل", "الصف", "الدرجة", "من", "النسبة %", "الزمن (دقيقة:ثانية)", "وقت الاختبار", "عدد المحاولات", "الحالة"];
         const line = (r, rk, st) => [rk, r.full_name, r.class_name || "", r.grade || "", r.first_correct, r.total, pctOf(r), mmss(r.first_seconds), fmt(r.first_at), r.attempts, st];
-        const aoa = [head, ...once.map(r => line(r, r.rank, r.top ? `من أول ${TOP}` : "")), ...rep.map(r => line(r, "—", `مكرر (${r.attempts === 2 ? "مرتين" : r.attempts + " مرات"})`))];
+        const aoa = [head, ...once.map(r => line(r, r.rank + (r.tie ? " مكرر" : ""), r.top ? `من أول ${TOP}` : "")), ...rep.map(r => line(r, "—", `مكرر (${r.attempts === 2 ? "مرتين" : r.attempts + " مرات"})`))];
         const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = [8, 28, 10, 14, 8, 6, 8, 12, 26, 10, 18].map(w => ({ wch: w }));
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "الأوائل");
         XLSX.writeFile(wb, `أوائل-${e.title.replace(/[\\/:*?"<>|]/g, "-")}${cls ? "-" + cls.replace(/[\\/]/g, "-") : ""}.xlsx`);

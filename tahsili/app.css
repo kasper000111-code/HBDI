@@ -245,3 +245,18 @@ h3 { color: var(--navy); font-size: 18px; margin-bottom: 10px; }
 .examCall b { font-size: 18px; }
 .examCall .muted { margin: 4px 0; }
 @media (max-width: 640px) { .examCall { flex-direction: column; align-items: stretch; } }
+
+/* الأوائل */
+.myRank { font-size: 17px; margin: 12px 0; }
+.myRank.gold { border: 2px solid var(--gold); background: #fffaf0; }
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+.pod { background: #e6f6ec; border: 2px solid #8fd3a8; border-radius: 16px; padding: 16px; text-align: center; }
+.pod .medal { font-size: 36px; }
+.pod .pl { font-weight: 900; color: #0f7a3c; margin: 4px 0 8px; }
+.pod .nm { font-weight: 800; font-size: 17px; margin-top: 6px; }
+.topTbl { width: 100%; border-collapse: collapse; }
+.topTbl th, .topTbl td { padding: 10px; border-bottom: 1px solid #e6ebf2; text-align: right; }
+.topTbl tr.t3 td { background: #e6f6ec; }
+.topTbl tr.t3 td:first-child { color: #0f7a3c; font-weight: 900; }
+.topTbl tr.me td { background: #fff4d6; font-weight: 800; }
+@media (max-width: 640px) { .podium { grid-template-columns: 1fr; } }

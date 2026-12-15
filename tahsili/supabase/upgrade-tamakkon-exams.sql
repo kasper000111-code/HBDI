@@ -302,3 +302,39 @@ begin
 end $$;
 revoke execute on function public.student_corrected(uuid) from public;
 grant execute on function public.student_corrected(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- «🏆 الأوائل» للطالب: آخر اختبارات صفه، أول 10 بالاسم + ترتيبه هو
+-- الترتيب: الأعلى درجة ثم الأسرع، لمن أدّى الاختبار مرة واحدة. التساوي = نفس المركز («مكرر»).
+-- =====================================================================
+create or replace function public.student_leaderboard(p_token uuid)
+returns table (exam_id bigint, title text, closes_at timestamptz, participants int, rnk int,
+               full_name text, class_name text, correct int, total int, seconds int, attempts int, is_me boolean)
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public._student_from_token(p_token); g text;
+begin
+  if sid is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
+  select s.grade into g from public.students s where s.id = sid;
+  return query
+    with ex as (
+      select e.* from public.exams e
+      where e.is_active and e.opens_at <= now() and (e.grade is null or e.grade = g)
+        and exists (select 1 from public.attempts a where a.exam_id = e.id)
+      order by e.opens_at desc limit 6),
+    a as (
+      select at.exam_id, at.student_id, at.correct, at.total, at.seconds, at.created_at,
+             row_number() over (partition by at.exam_id, at.student_id order by at.created_at) rn,
+             count(*) over (partition by at.exam_id, at.student_id) n
+      from public.attempts at where at.exam_id in (select ex.id from ex)),
+    f as (select * from a where a.rn = 1),
+    r as (
+      select f.*, case when f.n = 1 then rank() over (partition by f.exam_id, (f.n = 1) order by f.correct desc, coalesce(f.seconds, 999999)) end as rk,
+             count(*) over (partition by f.exam_id) as cnt
+      from f)
+    select ex.id, ex.title, ex.closes_at, r.cnt::int, r.rk::int, s.full_name, s.class_name, r.correct, r.total, r.seconds, r.n::int, r.student_id = sid
+    from r join ex on ex.id = r.exam_id join public.students s on s.id = r.student_id
+    where (r.rk is not null and r.rk <= 10) or r.student_id = sid
+    order by ex.opens_at desc, r.rk nulls last, r.created_at;
+end $$;
+revoke execute on function public.student_leaderboard(uuid) from public;
+grant execute on function public.student_leaderboard(uuid) to anon, authenticated;
