@@ -142,7 +142,10 @@
   async function pageHome() {
     loading();
     try {
-      const [atts, wrong, stars, exams] = await Promise.all([S.attempts(), S.wrongBank(), S.stars(), S.exams().catch(() => [])]);
+      const [atts, wrong, stars, exams, streak, sets, statRows] = await Promise.all([S.attempts(), S.wrongBank(), S.stars(), S.exams().catch(() => []),
+        S.streak().catch(() => 0), S.settings().catch(() => ({})), S.stats(byId).catch(() => [])]);
+      const plan = reviewPlan(statRows, wrong);
+      const left = daysLeft(sets.tahsili_exam_date);
       const answered = atts.reduce((n, a) => n + a.total, 0), correct = atts.reduce((n, a) => n + a.correct, 0);
       const mocks = atts.filter(a => a.mode === "mock");
       const wrongN = wrong.filter(id => byId[id]).length;
@@ -150,6 +153,10 @@
         <div class="page-title">أهلًا ${esc(profile.full_name)} ${profile.avatar || ""}</div>
         <div class="page-sub">جاهز تتدرب اليوم؟ كل سؤال تحله يقربك من هدفك.</div>
         ${T.isConfigured() ? "" : `<div class="notice">الموقع يعمل على أسئلة تجريبية (وضع التجربة).</div>`}
+        <div class="chips">
+          ${left != null ? `<div class="chip count">⏳ ${left > 0 ? `باقي <b>${left}</b> ${left === 1 ? "يوم" : left === 2 ? "يومين" : left <= 10 ? "أيام" : "يومًا"} على ${esc(sets.tahsili_exam_label || "اختبار التحصيلي")}` : left === 0 ? `اليوم ${esc(sets.tahsili_exam_label || "اختبار التحصيلي")}، بالتوفيق 🤲` : ""}</div>` : ""}
+          <div class="chip streak ${streak ? "" : "off"}">🔥 ${streak ? `سلسلة التدريب: <b>${streak === 1 ? "أسبوع" : streak === 2 ? "أسبوعين" : streak + (streak <= 10 ? " أسابيع" : " أسبوعًا")}</b>` : "ابدأ سلسلتك"}<small>${streak ? "تدرّب هذا الأسبوع لتحافظ عليها" : "تدرّب مرة كل أسبوع لتكبر سلسلتك"}</small></div>
+        </div>
         ${exams.map(e => `<div class="card examCall">
           <div><span class="ic">🏆</span><b>${esc(e.title)}</b>
             <div class="muted">${e.question_ids.length} سؤال · ${Math.round(e.question_ids.length * e.seconds_per_q / 60)} دقيقة · يغلق ${fmtDate(e.closes_at)}</div>
@@ -167,9 +174,24 @@
           <div class="card"><span class="ic">🎯</span><h3>درّب نفسك بنفسك</h3><p class="muted">اختر المادة والتصنيف وعدد الأسئلة، والتصحيح فوري مع طريقة الحل.</p><button data-go="train">ابدأ التدريب</button></div>
           <div class="card"><span class="ic">🔁</span><h3>أخطائي</h3><p class="muted">${wrongN} سؤال أخطأت فيها. يخرج السؤال من القائمة عندما تجيبه صحيحًا.</p><button data-go="mistakes">افتح ملف أخطائي</button></div>
         </div>
+        <div class="card sec plan"><h3 style="margin-top:0">📋 خطة مراجعتك</h3>
+          ${plan.length ? `<p class="muted" style="margin-top:0">أضعف مهاراتك الآن. كل جلسة 10 أسئلة من المهارة، تبدأ بأسئلة أخطأت فيها.</p>
+            ${plan.map((x, i) => `<div class="planRow"><div><b>${i + 1}. ${esc(x.skill)}</b> <span class="muted">· ${esc(T.SUBJECTS[x.subject] || x.subject)}</span>
+              <div class="pbar"><i style="width:${x.pct}%;background:${T.level(x.pct).color}"></i></div><small class="muted">${x.pct}% صواب من ${qWord(x.answered)}</small></div>
+              <button class="btn-ghost" data-plan="${i}">تدرّب</button></div>`).join("")}
+            <button data-plan="all" style="margin-top:10px">ابدأ الخطة كاملة (${qWord(Math.min(15, plan.reduce((n, x) => n + x.ids.length, 0)))})</button>`
+          : `<p class="muted" style="margin:0">حل 20 سؤالًا على الأقل في «درّب نفسك بنفسك» أو «المحاكي»، ونجهّز لك خطة من أضعف مهاراتك.</p>`}
+        </div>
         ${atts[0] ? `<div class="sec"><h3>آخر نشاط</h3>${attemptCard(atts[0])}</div>` : ""}
         ${stars.length ? `<p class="muted sec">لديك ${stars.filter(id => byId[id]).length} سؤال مميز بنجمة، تجدها في «درّب نفسك بنفسك».</p>` : ""}`;
       main().querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+      main().querySelectorAll("[data-plan]").forEach(b => b.onclick = () => {
+        if (b.dataset.plan === "all") {
+          const ids = []; const per = Math.ceil(15 / plan.length);
+          plan.forEach(x => ids.push(...x.ids.slice(0, per)));
+          startPractice("practice", "خطة المراجعة", shuffle(ids.slice(0, 15)));
+        } else { const x = plan[+b.dataset.plan]; startPractice("practice", "خطة المراجعة: " + x.skill, x.ids); }
+      });
       main().querySelectorAll("[data-exam]").forEach(b => b.onclick = async () => {
         const e = exams.find(x => String(x.id) === b.dataset.exam);
         const ids = e.question_ids.filter(id => byId[id]);
@@ -179,6 +201,32 @@
       });
       bindAttemptCards();
     } catch (e) { showErr(e); }
+  }
+
+  const qWord = n => n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? n + " أسئلة" : n + " سؤالًا";
+  // أضعف 3 مهارات (3 أسئلة على الأقل، أقل من 75%) مع 10 أسئلة لكل مهارة: أخطائي أولًا ثم أسئلة جديدة
+  function reviewPlan(rows, wrong) {
+    const g = {};
+    for (const r of rows || []) {
+      if (!r.skill || r.skill === "غير محددة") continue;
+      const k = r.subject + "|" + r.skill; g[k] ||= { subject: r.subject, skill: r.skill, answered: 0, correct: 0 };
+      g[k].answered += Number(r.answered) || 0; g[k].correct += Number(r.correct) || 0;
+    }
+    const wrongSet = new Set((wrong || []).map(String));
+    return Object.values(g).filter(x => x.answered >= 3).map(x => ({ ...x, pct: pct(x.correct, x.answered) }))
+      .filter(x => x.pct < 75).sort((a, b) => a.pct - b.pct || b.answered - a.answered).slice(0, 3)
+      .map(x => {
+        const all = Object.values(byId).filter(q => q.subject === x.subject && T.skillOf(q) === x.skill).map(q => String(q.id));
+        const w = shuffle(all.filter(id => wrongSet.has(id))), rest = shuffle(all.filter(id => !wrongSet.has(id)));
+        return { ...x, ids: [...w, ...rest].slice(0, 10) };
+      }).filter(x => x.ids.length);
+  }
+  // الأيام الباقية حتى موعد الاختبار (بتوقيت السعودية). null إذا لم يحدده الموجه أو مضى.
+  function daysLeft(d) {
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+    const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    const n = Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+    return n >= 0 ? n : null;
   }
 
   // ---------- الأوائل ----------

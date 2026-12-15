@@ -290,6 +290,19 @@ window.Tahsili = (function () {
       try { return await rpc("student_leaderboard"); }
       catch (e) { if (/student_leaderboard/.test(e.message || "")) return []; throw e; }
     },
+    // 🔥 عدد الأسابيع المتتالية التي تدرّب فيها
+    async streak() {
+      if (useDemo()) return 0;
+      try { return Number(await rpc("student_streak")) || 0; }
+      catch (e) { return 0; }
+    },
+    // إعدادات عامة من الموجه (مثل موعد اختبار التحصيلي)
+    async settings() {
+      const db = client(); if (!db) return {};
+      const { data, error } = await db.from("app_settings").select("key,value");
+      if (error) return {};
+      return Object.fromEntries((data || []).map(r => [r.key, r.value]));
+    },
     // شهادات الطالب التي نشرها الموجه + تصميم الشهادة المعتمد
     async certificates() {
       if (useDemo()) return [];

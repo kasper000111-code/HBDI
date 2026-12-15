@@ -436,3 +436,135 @@ begin
 end $$;
 revoke execute on function public.student_cert_design(uuid) from public;
 grant execute on function public.student_cert_design(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- إضافات: 🔥 الأسابيع المتتالية، ⏳ موعد الاختبار، 📈 مقارنة الفصول وأكثر الأسئلة خطأً،
+--         📊 ملخص التحصيلي لخادم تمكّن (لوحة المتابعة وتقرير ولي الأمر)
+-- =====================================================================
+
+-- التحقق من سر خادم تمكّن (نفس السر المستخدم للدخول الموحّد)
+create or replace function public._tamakkon_secret_ok(p_secret text) returns boolean
+language sql stable security definer set search_path = public, extensions as $$
+  select p_secret is not null and exists (select 1 from public.app_secrets
+    where key = 'tamakkon_sso' and value = encode(digest(p_secret, 'sha256'), 'hex'));
+$$;
+revoke execute on function public._tamakkon_secret_ok(text) from public, anon, authenticated;
+
+-- عدد الأسابيع المتتالية (الأحد إلى السبت بتوقيت الرياض) التي تدرّب فيها الطالب مرة على الأقل.
+-- الأسبوع الحالي لا يقطع السلسلة إذا لم يتدرّب فيه بعد.
+create or replace function public._streak(sid uuid) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare today date := (now() at time zone 'Asia/Riyadh')::date; w date; n int := 0;
+begin
+  w := today - extract(dow from today)::int;
+  if not exists (select 1 from public.attempts a where a.student_id = sid and a.total > 0
+                 and (a.created_at at time zone 'Asia/Riyadh')::date >= w) then w := w - 7; end if;
+  loop
+    exit when n >= 104 or not exists (select 1 from public.attempts a where a.student_id = sid and a.total > 0
+      and (a.created_at at time zone 'Asia/Riyadh')::date >= w and (a.created_at at time zone 'Asia/Riyadh')::date < w + 7);
+    n := n + 1; w := w - 7;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public._streak(uuid) from public, anon, authenticated;
+
+create or replace function public.student_streak(p_token uuid) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public._student_from_token(p_token);
+begin
+  if sid is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
+  return public._streak(sid);
+end $$;
+revoke execute on function public.student_streak(uuid) from public;
+grant execute on function public.student_streak(uuid) to anon, authenticated;
+
+-- إعدادات عامة يقرؤها الطلاب (مثل موعد اختبار التحصيلي) ويعدّلها الموجه
+create table if not exists public.app_settings (
+  key   text primary key,
+  value text
+);
+alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+grant select on public.app_settings to anon, authenticated;
+grant insert, update, delete on public.app_settings to authenticated;
+drop policy if exists "anyone reads settings" on public.app_settings;
+create policy "anyone reads settings" on public.app_settings for select to anon, authenticated using (true);
+drop policy if exists "admins write settings" on public.app_settings;
+create policy "admins write settings" on public.app_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- 📈 مقارنة الفصول: لكل فصل ومادة عدد الطلاب والإجابات والصحيح
+create or replace function public.counselor_class_compare(p_grade text default null)
+returns table (class_name text, subject text, students int, answered int, correct int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query
+    select coalesce(nullif(s.class_name, ''), 'بدون فصل'), q.subject, count(distinct s.id)::int, count(*)::int, count(*) filter (where aa.is_correct)::int
+    from public.attempt_answers aa
+    join public.attempts a on a.id = aa.attempt_id
+    join public.students s on s.id = a.student_id
+    join public.questions q on q.id = aa.question_id
+    where p_grade is null or p_grade = '' or s.grade = p_grade
+    group by 1, 2 order by 1, 2;
+end $$;
+revoke execute on function public.counselor_class_compare(text) from public, anon;
+grant execute on function public.counselor_class_compare(text) to authenticated;
+
+-- ❌ أكثر الأسئلة خطأً (سؤال أُجيب 3 مرات على الأقل)، مع أكثر خيار خاطئ اختاره الطلاب
+create or replace function public.counselor_most_missed(p_subject text default null, p_grade text default null, p_limit int default 20)
+returns table (question_id bigint, subject text, skill text, text text, correct text, answered int, wrong int, top_wrong text, top_wrong_n int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query
+    with x as (
+      select aa.question_id, aa.chosen, aa.is_correct
+      from public.attempt_answers aa join public.attempts a on a.id = aa.attempt_id join public.students s on s.id = a.student_id
+      where p_grade is null or p_grade = '' or s.grade = p_grade),
+    agg as (
+      select x.question_id, count(*)::int n, count(*) filter (where not x.is_correct)::int w from x group by x.question_id having count(*) >= 3),
+    tw as (
+      select distinct on (x.question_id) x.question_id, x.chosen, count(*) over (partition by x.question_id, x.chosen)::int c
+      from x where not x.is_correct and x.chosen is not null
+      order by x.question_id, count(*) over (partition by x.question_id, x.chosen) desc)
+    select q.id, q.subject, q.skill, coalesce(nullif(q.text, ''), '(سؤال صورة)'), q.correct, agg.n, agg.w, tw.chosen, tw.c
+    from agg join public.questions q on q.id = agg.question_id left join tw on tw.question_id = agg.question_id
+    where (p_subject is null or p_subject = '' or q.subject = p_subject) and agg.w > 0
+    order by agg.w::numeric / agg.n desc, agg.w desc
+    limit least(greatest(coalesce(p_limit, 20), 1), 100);
+end $$;
+revoke execute on function public.counselor_most_missed(text, text, int) from public, anon;
+grant execute on function public.counselor_most_missed(text, text, int) to authenticated;
+
+-- 📊 ملخص التحصيلي لكل طالب، يطلبه خادم تمكّن بالسر (لوحة المتابعة وتقرير ولي الأمر)
+-- subjects: {"math":[صحيح, مجاب], ...}
+create or replace function public.tamakkon_tahsili_summary(p_secret text, p_national_ids text[])
+returns table (national_id text, subjects jsonb, answered int, correct int, attempts int, streak int,
+               open_mistakes int, weak_skill text, weak_subject text, weak_pct int, last_at timestamptz)
+language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public._tamakkon_secret_ok(p_secret) then raise exception 'not allowed'; end if;
+  if coalesce(array_length(p_national_ids, 1), 0) > 3000 then raise exception 'too many'; end if;
+  return query
+    with st as (select s.id, s.national_id from public.students s where s.national_id = any(p_national_ids)),
+    ans as (
+      select st.id sid, q.subject, coalesce(nullif(q.skill, ''), 'غير محددة') skill, aa.is_correct
+      from st join public.attempts a on a.student_id = st.id join public.attempt_answers aa on aa.attempt_id = a.id
+      join public.questions q on q.id = aa.question_id),
+    subj as (select x.sid, jsonb_object_agg(x.subject, jsonb_build_array(x.c, x.n)) j, sum(x.n)::int n, sum(x.c)::int c
+             from (select ans.sid, ans.subject, count(*) filter (where ans.is_correct)::int c, count(*)::int n from ans group by 1, 2) x
+             group by x.sid),
+    weak as (select distinct on (y.sid) y.sid, y.skill, y.subject, round(100.0 * y.c / y.n)::int pct
+             from (select ans.sid, ans.subject, ans.skill, count(*) filter (where ans.is_correct) c, count(*) n from ans group by 1, 2, 3 having count(*) >= 3) y
+             where y.c::numeric / y.n < 0.75
+             order by y.sid, y.c::numeric / y.n, y.n desc)
+    select st.national_id, coalesce(subj.j, '{}'::jsonb), coalesce(subj.n, 0), coalesce(subj.c, 0),
+           (select count(*)::int from public.attempts a where a.student_id = st.id and a.total > 0),
+           public._streak(st.id),
+           (select count(*)::int from public.wrong_bank w where w.student_id = st.id),
+           weak.skill, weak.subject, weak.pct,
+           (select max(a.created_at) from public.attempts a where a.student_id = st.id)
+    from st left join subj on subj.sid = st.id left join weak on weak.sid = st.id;
+end $$;
+revoke execute on function public.tamakkon_tahsili_summary(text, text[]) from public;
+grant execute on function public.tamakkon_tahsili_summary(text, text[]) to anon, authenticated;
