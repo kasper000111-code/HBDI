@@ -255,7 +255,12 @@ window.Tahsili = (function () {
       if (useDemo()) {
         const d = demoData();
         const bank = new Set(d.bank.map(String));
-        answers.forEach(a => a.correct ? bank.delete(String(a.question_id)) : bank.add(String(a.question_id)));
+        d.corrected = d.corrected || [];
+        answers.forEach(a => {
+          const id = String(a.question_id);
+          if (a.correct) { if (bank.delete(id)) { d.corrected = d.corrected.filter(c => c.question_id !== id); d.corrected.unshift({ question_id: id, corrected_at: new Date().toISOString() }); } }
+          else { bank.add(id); d.corrected = d.corrected.filter(c => c.question_id !== id); }
+        });
         d.bank = [...bank];
         d.attempts.unshift({ id: Date.now(), mode, title, total: answers.length, correct: answers.filter(a => a.correct).length,
           created_at: new Date().toISOString(),
@@ -278,6 +283,12 @@ window.Tahsili = (function () {
     async submitExam(examId, answers) {
       return await rpc("student_submit_exam", { p_exam_id: Number(examId),
         p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
+    },
+    // الأسئلة التي أخطأ فيها ثم حلّها صحيحًا
+    async corrected() {
+      if (useDemo()) return (demoData().corrected || []);
+      try { return (await rpc("student_corrected")).map(c => ({ ...c, question_id: String(c.question_id) })); }
+      catch (e) { if (/student_corrected/.test(e.message || "")) return []; throw e; }
     },
     async wrongBank() {
       if (useDemo()) return demoData().bank.map(String);

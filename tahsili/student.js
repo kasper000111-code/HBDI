@@ -131,7 +131,7 @@
     view("vApp");
     document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === page));
     clearInterval(timerId);
-    const pages = { home: pageHome, sim: pageSim, train: pageTrain, log: pageLog, stats: pageStats, practice: pagePractice, result: pageLog };
+    const pages = { mistakes: pageMistakes, home: pageHome, sim: pageSim, train: pageTrain, log: pageLog, stats: pageStats, practice: pagePractice, result: pageLog };
     (pages[page] || pageHome)(arg);
   }
   const main = () => $("main");
@@ -165,7 +165,7 @@
         <div class="cta">
           <div class="card"><span class="ic">🖥️</span><h3>محاكي الاختبار</h3><p class="muted">اختبر نفسك بنفس شكل ووقت الاختبار الحقيقي.</p><button data-go="sim">ابدأ المحاكاة</button></div>
           <div class="card"><span class="ic">🎯</span><h3>درّب نفسك بنفسك</h3><p class="muted">اختر المادة والتصنيف وعدد الأسئلة، والتصحيح فوري مع طريقة الحل.</p><button data-go="train">ابدأ التدريب</button></div>
-          <div class="card"><span class="ic">🔁</span><h3>أخطائي</h3><p class="muted">${wrongN} سؤال أخطأت فيها. يخرج السؤال من القائمة عندما تجيبه صحيحًا.</p><button id="homeBank" ${wrongN ? "" : "disabled"}>تدرّب على أخطائي</button></div>
+          <div class="card"><span class="ic">🔁</span><h3>أخطائي</h3><p class="muted">${wrongN} سؤال أخطأت فيها. يخرج السؤال من القائمة عندما تجيبه صحيحًا.</p><button data-go="mistakes">افتح ملف أخطائي</button></div>
         </div>
         ${atts[0] ? `<div class="sec"><h3>آخر نشاط</h3>${attemptCard(atts[0])}</div>` : ""}
         ${stars.length ? `<p class="muted sec">لديك ${stars.filter(id => byId[id]).length} سؤال مميز بنجمة، تجدها في «درّب نفسك بنفسك».</p>` : ""}`;
@@ -177,9 +177,54 @@
         if (e.my_attempts && !(await confirmBox("سبق أن أديت هذا الاختبار.\nالإعادة لا تغيّر ترتيبك، وتظهر للموجه كتكرار.\n\nهل تريد الإعادة؟", "نعم", "لا"))) return;
         startExam("teacher", [{ ids: shuffle(ids), deadline: null, done: false }], { examId: e.id, title: e.title, spq: e.seconds_per_q });
       });
-      const hb = $("homeBank"); if (hb) hb.onclick = () => startPractice("bank", "تدريب على الأخطاء", shuffle(wrong.filter(id => byId[id])));
       bindAttemptCards();
     } catch (e) { showErr(e); }
+  }
+
+  // ---------- ملف أخطائي ----------
+  let mistakesTab = "open";
+  async function pageMistakes() {
+    loading();
+    try {
+      const [wrong, corr] = await Promise.all([S.wrongBank(), S.corrected()]);
+      const open = wrong.filter(id => byId[id]), done = corr.filter(c => byId[c.question_id]);
+      const subjCount = ids => Object.keys(T.SUBJECTS).map(k => ({ k, n: ids.filter(id => byId[id].subject === k).length })).filter(x => x.n);
+      const list = mistakesTab === "open" ? open : done.map(c => c.question_id);
+      main().innerHTML = `
+        <div class="page-title">📝 ملف أخطائي</div>
+        <div class="page-sub">كل سؤال تخطئ فيه (في التدريب أو المحاكي أو الاختبار) يدخل هنا. حلّه لاحقًا: إذا أجبته صحيحًا ينتقل إلى «تم تصحيحها»، وإذا أخطأت يبقى ومعه طريقة الحل.</div>
+        <div class="tiles">
+          <div class="tile"><b class="lv-weak">${open.length}</b><span>تحتاج حل</span></div>
+          <div class="tile"><b class="lv-strong">${done.length}</b><span>تم تصحيحها</span></div>
+        </div>
+        <div class="seg mSeg" style="margin:16px 0">
+          <button type="button" data-mt="open" class="${mistakesTab === "open" ? "on" : ""}">❌ تحتاج حل (${open.length})</button>
+          <button type="button" data-mt="done" class="${mistakesTab === "done" ? "on" : ""}">✅ تم تصحيحها (${done.length})</button>
+        </div>
+        ${mistakesTab === "open" ? (open.length ? `
+          <div class="card"><b>حل أخطائي الآن</b>
+            <div class="row" style="flex-wrap:wrap;margin-top:10px">
+              <button data-solve="">كل المواد (${open.length})</button>
+              ${subjCount(open).map(x => `<button class="btn-ghost" data-solve="${x.k}">${T.SUBJECTS[x.k]} (${x.n})</button>`).join("")}
+            </div></div>` : `<div class="card"><p class="success">ما عندك أخطاء تحتاج حل 👏</p></div>`) : ""}
+        <div class="mList">${list.map((id, n) => mistakeCard(byId[id], n, mistakesTab === "done" ? done.find(c => c.question_id === id) : null)).join("")}</div>`;
+      main().querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { mistakesTab = b.dataset.mt; pageMistakes(); });
+      main().querySelectorAll("[data-solve]").forEach(b => b.onclick = () => {
+        const ids = shuffle(open.filter(id => !b.dataset.solve || byId[id].subject === b.dataset.solve));
+        startPractice("bank", "حل أخطائي" + (b.dataset.solve ? " — " + T.SUBJECTS[b.dataset.solve] : ""), ids);
+      });
+      main().querySelectorAll("[data-msol]").forEach(b => b.onclick = () => showSolution(byId[b.dataset.msol], b.closest(".qcard").querySelector(".sol")));
+    } catch (e) { showErr(e); }
+  }
+  function mistakeCard(q, n, corr) {
+    return `<div class="qcard" style="margin-bottom:12px">
+      <div class="qhead"><div class="t"><span class="badge ${q.subject}">${q.book ? esc(q.book) : T.SUBJECTS[q.subject]}</span> ${esc(T.skillOf(q))}
+        ${corr ? ` <span class="lv-strong" style="font-size:13px">· صُحّح ${new Date(corr.corrected_at).toLocaleDateString("ar-SA")}</span>` : ""}</div>
+        <button type="button" class="qa-sol" data-msol="${q.id}">💡 طريقة الحل</button></div>
+      ${q.text ? `<div class="qtext">${esc(q.text)}</div>` : ""}
+      ${q.image_url ? `<img class="qimg" src="${esc(q.image_url)}" alt="صورة السؤال"/>` : ""}
+      ${corr ? `<div class="opts">${["a", "b", "c", "d"].map(l => `<div class="opt ${l === q.correct ? "correct" : ""}"><span class="L">${T.LETTERS[l]}</span><span>${esc(q["option_" + l] || "")}</span></div>`).join("")}</div>` : ""}
+      <div class="sol hidden"></div></div>`;
   }
 
   // ---------- المحاكي ----------
@@ -437,15 +482,19 @@
         <div class="page-title">${esc(title)}</div>
         <div class="ring lv-${T.level(pct(right, answers.length)).key}" style="width:120px;height:120px;font-size:30px;margin:16px auto">${pct(right, answers.length)}%</div>
         <div class="sumline"><div><b class="lv-strong">${right}</b>صحيحة</div><div><b class="lv-weak">${answers.length - right}</b>خاطئة أو بدون إجابة</div><div><b>${answers.length}</b>عدد الأسئلة</div></div>
-        ${err ? `<p class="error">لم تُحفظ النتيجة: ${esc(err.message)}</p>` : `<p class="success">تم حفظ النتيجة وإضافة الأخطاء إلى ملف أخطائك.</p>`}
+        ${err ? `<p class="error">لم تُحفظ النتيجة: ${esc(err.message)}</p>` : mode === "bank"
+          ? `<p class="success">تم الحفظ: ${right} سؤال انتقل إلى «تم تصحيحها»${answers.length - right ? `، و${answers.length - right} باقٍ في «تحتاج حل»` : ""}.</p>`
+          : `<p class="success">تم حفظ النتيجة وإضافة الأخطاء إلى ملف أخطائك.</p>`}
         <div class="row" style="justify-content:center;margin-top:14px">
           ${id != null ? `<button id="rReview">مراجعة الإجابات وطريقة الحل</button>` : ""}
+          ${mode === "bank" ? `<button class="btn-gold" id="rMist">📝 ملف أخطائي</button>` : ""}
           <button class="btn-ghost" id="rHome">الرئيسية</button>
         </div>
       </div>
       <div class="card sec">${analysisHtml(rows)}</div>`;
     const rv = $("rReview"); if (rv) rv.onclick = () => location.hash = "log/" + id;
     $("rHome").onclick = () => go("home");
+    const rm = $("rMist"); if (rm) rm.onclick = () => go("mistakes");
   }
 
   // ---------- درّب نفسك بنفسك ----------
@@ -561,7 +610,8 @@
           let c = "opt"; if (picked) { if (l === q.correct) c += " correct"; else if (l === picked) c += " wrong"; }
           return `<button type="button" class="${c}" data-l="${l}" ${picked ? "disabled" : ""}><span class="L">${T.LETTERS[l]}</span><span>${esc(q["option_" + l] || "")}</span></button>`;
         }).join("")}</div>
-        ${picked ? `<div class="fb ${picked === q.correct ? "ok" : "bad"}">${picked === q.correct ? "إجابة صحيحة ✔" : `إجابة خاطئة — الصحيحة (${T.LETTERS[q.correct]})`}</div>` : ""}
+        ${picked ? `<div class="fb ${picked === q.correct ? "ok" : "bad"}">${picked === q.correct ? (p.mode === "bank" ? "إجابة صحيحة ✔ ينتقل السؤال إلى «تم تصحيحها» عند إنهاء التدريب" : "إجابة صحيحة ✔")
+          : `إجابة خاطئة — الصحيحة (${T.LETTERS[q.correct]})${p.mode === "bank" ? ". يبقى في «تحتاج حل»، اقرأ طريقة الحل وجرّبه لاحقًا" : ""}`}</div>` : ""}
         <div class="sol hidden" id="sol"></div>
         <div class="row between" style="margin-top:16px">
           <button class="btn-ghost" id="pPrev" ${p.idx === 0 ? "disabled" : ""}>→ السابق</button>
@@ -571,7 +621,7 @@
     main().querySelectorAll(".opt").forEach(b => b.onclick = () => {
       p.answers[id] = b.dataset.l; p.seconds[id] = Math.round((Date.now() - p.qStart) / 1000);
       localStorage.setItem(PRACTICE_KEY, JSON.stringify(p)); drawPractice();
-      if (q.explanation) showSolution(q, $("sol"), true);
+      if (q.explanation || b.dataset.l !== q.correct) showSolution(q, $("sol"), true);
     });
     bindQActions(main(), q);
     $("pPrev").onclick = () => { p.idx--; p.qStart = Date.now(); drawPractice(); };

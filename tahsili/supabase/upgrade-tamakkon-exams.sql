@@ -237,3 +237,68 @@ revoke execute on function public.student_submit_exam(uuid, bigint, jsonb) from 
 grant execute on function public.student_exams(uuid) to anon, authenticated;
 grant execute on function public.student_exam_start(uuid, bigint) to anon, authenticated;
 grant execute on function public.student_submit_exam(uuid, bigint, jsonb) to anon, authenticated;
+
+-- =====================================================================
+-- ملف «أخطائي»: الخطأ يدخل «تحتاج حل»، وعند حلّه صحيحًا ينتقل إلى «تم تصحيحها»
+-- =====================================================================
+create table if not exists public.corrected_bank (
+  student_id   uuid not null references public.students(id) on delete cascade,
+  question_id  bigint not null references public.questions(id) on delete cascade,
+  corrected_at timestamptz not null default now(),
+  primary key (student_id, question_id)
+);
+alter table public.corrected_bank enable row level security;
+revoke all on public.corrected_bank from anon, authenticated;
+drop policy if exists "admins read corrected bank" on public.corrected_bank;
+create policy "admins read corrected bank" on public.corrected_bank for select to authenticated using (public.is_admin());
+grant select on public.corrected_bank to authenticated;
+
+create or replace function public.student_submit(p_token uuid, p_mode text, p_title text, p_answers jsonb)
+returns bigint
+language plpgsql security definer set search_path = public as $$
+declare sid uuid := public._student_from_token(p_token); aid bigint;
+begin
+  if sid is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
+
+  insert into public.attempts (student_id, mode, title, total, correct)
+  values (sid, p_mode, left(p_title, 200), 0, 0) returning id into aid;
+
+  insert into public.attempt_answers (attempt_id, question_id, chosen, is_correct, seconds)
+  select aid, q.id, nullif(a->>'chosen', ''), coalesce(a->>'chosen', '') = q.correct, (a->>'seconds')::int
+  from jsonb_array_elements(p_answers) a
+  join public.questions q on q.id = (a->>'question_id')::bigint
+  on conflict do nothing;
+
+  update public.attempts set
+    total   = (select count(*) from public.attempt_answers where attempt_id = aid),
+    correct = (select count(*) from public.attempt_answers where attempt_id = aid and is_correct)
+  where id = aid;
+
+  -- الخاطئ يدخل «تحتاج حل» (ويخرج من «تم تصحيحها» إن كان فيها)
+  insert into public.wrong_bank (student_id, question_id)
+  select sid, question_id from public.attempt_answers where attempt_id = aid and not is_correct
+  on conflict do nothing;
+  delete from public.corrected_bank c using public.attempt_answers aa
+  where aa.attempt_id = aid and not aa.is_correct and c.student_id = sid and c.question_id = aa.question_id;
+
+  -- الصحيح لسؤال كان في «تحتاج حل» ينتقل إلى «تم تصحيحها»
+  insert into public.corrected_bank (student_id, question_id)
+  select sid, w.question_id from public.wrong_bank w join public.attempt_answers aa on aa.question_id = w.question_id
+  where aa.attempt_id = aid and aa.is_correct and w.student_id = sid
+  on conflict (student_id, question_id) do update set corrected_at = now();
+  delete from public.wrong_bank w using public.attempt_answers aa
+  where aa.attempt_id = aid and aa.is_correct and w.student_id = sid and w.question_id = aa.question_id;
+
+  return aid;
+end $$;
+
+create or replace function public.student_corrected(p_token uuid)
+returns table (question_id bigint, corrected_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare sid uuid := public._student_from_token(p_token);
+begin
+  if sid is null then raise exception 'انتهت الجلسة، سجّل الدخول مرة أخرى'; end if;
+  return query select c.question_id, c.corrected_at from public.corrected_bank c where c.student_id = sid order by c.corrected_at desc;
+end $$;
+revoke execute on function public.student_corrected(uuid) from public;
+grant execute on function public.student_corrected(uuid) to anon, authenticated;
