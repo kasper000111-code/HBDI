@@ -111,7 +111,7 @@
         <div class="row"><button type="button" id="cuCreate">إنشاء الاختبار</button></div><div id="cuMsg"></div>
       </details>
       <div class="card">
-        <h2 style="margin-top:0">الاختبارات</h2>
+        <div class="row space" style="margin-top:0"><h2 style="margin:0">الاختبارات</h2><a class="btn secondary" href="certificate.html" target="_blank" id="certBlank">🎖️ شهادة تقدير فارغة</a></div>
         ${exams.length ? `<div style="overflow:auto"><table>
           <tr><th>الاختبار</th><th>الصف</th><th>الأسئلة</th><th>الموعد</th><th>المشاركون</th><th>الحالة</th><th></th></tr>
           ${exams.map(e => { const c = counts[e.id] || { students: 0, attempts: 0 }; const open = e.is_active && new Date() >= new Date(e.opens_at) && new Date() <= new Date(e.closes_at);
@@ -149,6 +149,7 @@
         opens_at: open.toISOString(), closes_at: close.toISOString() }, "cuMsg");
     };
     box.querySelectorAll("[data-board]").forEach(b => b.onclick = () => showBoard(+b.dataset.board));
+    $("certBlank").onclick = () => sessionStorage.removeItem("najm_cert_people");
     box.querySelectorAll("[data-qs]").forEach(b => b.onclick = () => showQuestions(+b.dataset.qs));
     box.querySelectorAll("[data-tg]").forEach(b => b.onclick = async () => {
       const e = exams.find(x => x.id === +b.dataset.tg);
@@ -222,6 +223,7 @@
             <button type="button" id="bPrint">🖨️ طباعة</button>
             <button type="button" class="secondary" id="bXlsx">⬇️ Excel</button>
             <button type="button" class="secondary" id="bCopy">📋 نسخ الأوائل (واتساب)</button>
+            <button type="button" class="secondary" id="bCert">🎖️ شهادات الأوائل</button>
           </div>
         </div>
         <div class="brandHead" style="justify-content:flex-start;margin-top:10px"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>منصة النجم — أوائل التحصيلي</b></div>
@@ -240,6 +242,14 @@
       $("bBack").onclick = showList;
       $("bClass").onchange = ev => { cls = ev.target.value; draw(); };
       $("bPrint").onclick = () => window.print();
+      $("bCert").onclick = () => {
+        const PL = ["الأول", "الثاني", "الثالث"];
+        const top3 = once.filter(r => r.rank <= 3).map(r => ({ name: r.full_name, grade: r.grade || "", cls: r.class_name || "",
+          place: "المركز " + PL[r.rank - 1] + (r.tie ? " مكرر" : ""), score: pctOf(r) + "%", occasion: e.title.split(" — ").filter(x => !/ثانوي/.test(x)).join(" بتاريخ ") }));
+        if (!top3.length) return alert("لا يوجد أوائل في هذا الاختبار بعد.");
+        sessionStorage.setItem("najm_cert_people", JSON.stringify(top3));
+        window.open("certificate.html", "_blank");
+      };
       $("bCopy").onclick = async () => {
         const medal = r => ["🥇", "🥈", "🥉"][r.rank - 1] || `${r.rank}.`;
         const text = `🏆 أوائل ${e.title}${cls ? " — فصل " + cls : ""}\n` + once.filter(r => r.top).map(r => `${medal(r)} ${r.full_name}${r.class_name ? " (" + r.class_name + ")" : ""} — ${pctOf(r)}% في ${mmss(r.first_seconds)}`).join("\n") + "\n\nمبروك للجميع 🌟";
