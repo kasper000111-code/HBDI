@@ -10,7 +10,7 @@
 <body>
   <!-- الدخول -->
   <section class="center-page hidden" id="vLogin">
-    <div class="brand"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>للاختبارات التحصيلية المحاكية</small></div></div>
+    <div class="brand"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>تحصيلي الثالث الثانوي</small></div></div>
     <div class="card">
       <div class="big-title">دخول الطالب</div>
       <div id="demoNotice" class="notice hidden">وضع التجربة: قاعدة البيانات غير مربوطة. اكتب أي رقم هوية من 10 أرقام، والنتائج تُحفظ في هذا الجهاز فقط.</div>
@@ -22,23 +22,25 @@
       </form>
       <p class="muted" style="margin-top:16px;text-align:center">كلمة المرور يعطيك إياها الموجه الطلابي · <a href="counselor.html">دخول الموجه</a></p>
     </div>
+    <a class="tamakkon-link hidden" data-tamakkon href="#">→ العودة إلى منصة تمكّن للقدرات</a>
   </section>
 
   <!-- إعداد الحساب أول مرة -->
   <section class="center-page hidden" id="vOnboard">
-    <div class="brand"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>للاختبارات التحصيلية المحاكية</small></div></div>
+    <div class="brand"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>تحصيلي الثالث الثانوي</small></div></div>
     <div class="card"><div class="steps"><div id="obBar"></div></div><div id="obBody"></div></div>
   </section>
 
   <!-- التطبيق -->
   <section class="app hidden" id="vApp">
     <aside class="side">
-      <a class="brand" href="#home"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>للاختبارات التحصيلية المحاكية</small></div></a>
+      <a class="brand" href="#home"><img src="logo.svg" alt=""/><div><b>منصة النجم</b><small>تحصيلي الثالث الثانوي</small></div></a>
       <button class="nav" data-nav="home"><span class="ic">🏠</span><span class="lbl">الرئيسية</span></button>
       <button class="nav" data-nav="sim"><span class="ic">🖥️</span><span class="lbl">محاكي الاختبار</span></button>
       <button class="nav" data-nav="train"><span class="ic">🎯</span><span class="lbl">درّب نفسك بنفسك</span></button>
       <button class="nav" data-nav="log"><span class="ic">📋</span><span class="lbl">سجل التدريب</span></button>
       <button class="nav" data-nav="stats"><span class="ic">📊</span><span class="lbl">تحليلاتي</span></button>
+      <a class="nav tamakkon-nav hidden" data-tamakkon href="#"><span class="ic">↩️</span><span class="lbl">العودة إلى تمكّن</span></a>
       <div class="me"><span class="av" id="meAv"></span><div style="flex:1"><b id="meName"></b><div class="muted" style="font-size:13px" id="meGrade"></div></div>
         <button class="btn-ghost" id="logoutBtn" style="padding:6px 10px">خروج</button></div>
     </aside>

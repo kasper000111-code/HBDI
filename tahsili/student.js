@@ -14,7 +14,12 @@
   const AVATARS = ["🧑‍🎓", "👨‍🎓", "👩‍🎓", "🦁", "🦅", "🐎", "🚀", "🌟"];
   const CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "القطيف", "الجبيل",
     "الطائف", "تبوك", "بريدة", "عنيزة", "حائل", "أبها", "خميس مشيط", "نجران", "جازان", "ينبع", "الباحة", "عرعر", "سكاكا", "القريات", "الخرج"];
-  const GRADES = ["الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي", "متخرج"];
+  // المنصة مخصصة لطلاب الثالث الثانوي فقط (داعمة لمنصة تمكّن للقدرات)
+  const GRADE = "الثالث الثانوي";
+
+  // روابط «العودة إلى تمكّن»
+  const tamakkonUrl = (window.TAHSILI_CONFIG || {}).TAMAKKON_URL;
+  if (tamakkonUrl) document.querySelectorAll("[data-tamakkon]").forEach(a => { a.href = tamakkonUrl; a.classList.remove("hidden"); });
 
   let bank = [], byId = {}, profile = null;
   let exam = null, practice = null, timerId = null;
@@ -58,14 +63,19 @@
 
   async function afterLogin() {
     profile = await S.profile();
-    if (!profile.grade) return onboard(0, { avatar: profile.avatar || AVATARS[0], city: profile.city || "", school: profile.school || "", grade: "" });
+    if (!profile.city || !profile.school) return onboard(0, { avatar: profile.avatar || AVATARS[0], city: profile.city || "", school: profile.school || "", grade: GRADE });
+    if (profile.grade !== GRADE) {
+      const p = { avatar: profile.avatar, city: profile.city, school: profile.school, grade: GRADE };
+      try { await S.updateProfile(p); } catch { /* يكفي العرض */ }
+      profile = { ...profile, grade: GRADE };
+    }
     enterApp();
   }
 
   // ---------- إعداد الحساب ----------
   function onboard(step, p) {
     view("vOnboard");
-    $("obBar").style.width = ((step + 1) / 3 * 100) + "%";
+    $("obBar").style.width = ((step + 1) / 2 * 100) + "%";
     const body = $("obBody");
     if (step === 0) {
       body.innerHTML = `<div class="big-title">أهلًا ${esc(profile.full_name)}!</div>
@@ -80,24 +90,14 @@
         <datalist id="cityList">${CITIES.map(c => `<option value="${c}">`).join("")}</datalist>
         <label class="field"><span>مدرستك</span><input type="text" id="obSchool" value="${esc(p.school)}" placeholder="اسم المدرسة"/></label>
         <div class="error" id="obErr"></div>
-        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button><button id="obNext" style="flex:1">التالي ←</button></div>`;
+        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button><button id="obNext" style="flex:1">ابدأ ←</button></div>`;
       body.querySelector("#obBack").onclick = () => onboard(0, p);
-      body.querySelector("#obNext").onclick = () => {
-        p.city = $("obCity").value.trim(); p.school = $("obSchool").value.trim();
+      body.querySelector("#obNext").onclick = async () => {
+        p.city = $("obCity").value.trim(); p.school = $("obSchool").value.trim(); p.grade = GRADE;
         if (!p.city || !p.school) { $("obErr").textContent = "اكتب المدينة والمدرسة."; return; }
-        onboard(2, p);
-      };
-    } else {
-      body.innerHTML = `<div class="big-title">في أي صف تدرس؟</div>
-        <div class="choices">${GRADES.map(g => `<button type="button" data-g="${g}" class="${g === p.grade ? "on" : ""}">${g}</button>`).join("")}</div>
-        <div class="error" id="obErr"></div>
-        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button></div>`;
-      body.querySelector("#obBack").onclick = () => onboard(1, p);
-      body.querySelectorAll("[data-g]").forEach(b => b.onclick = async () => {
-        p.grade = b.dataset.g;
         try { await S.updateProfile(p); profile = { ...profile, ...p }; enterApp(); }
         catch (e) { $("obErr").textContent = e.message; }
-      });
+      };
     }
   }
 

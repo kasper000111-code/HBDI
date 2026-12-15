@@ -54,6 +54,10 @@ label.field > span { display: block; margin-bottom: 6px; }
 .nav:hover { background: #f1f4f9; }
 .nav.on { background: var(--navy); color: #fff; }
 .nav .ic { width: 26px; text-align: center; font-size: 19px; }
+a.nav { display: flex; align-items: center; gap: 6px; text-decoration: none; box-sizing: border-box; }
+.tamakkon-nav { margin-top: 10px; border: 1px dashed var(--line); }
+.tamakkon-link { display: block; text-align: center; margin-top: 16px; color: var(--navy); font-weight: 700; text-decoration: none; }
+.tamakkon-link:hover { text-decoration: underline; }
 .side .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-top: 1px solid var(--line); }
 .side .me .av { font-size: 30px; }
 .side .me b { font-size: 14px; display: block; line-height: 1.3; }
