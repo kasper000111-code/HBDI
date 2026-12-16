@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>شهادات التقدير — تمكّن</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&family=Reem+Kufi:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=El+Messiri:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  :root { --c1: #0f6b66; --c2: #c9a227; --ink: #1c2b36; --font: "Amiri"; --nameFont: "Aref Ruqaa"; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Tajawal, Arial, sans-serif; background: #eef2f6; color: #1c2b36; }
+  .layout { display: grid; grid-template-columns: 360px 1fr; min-height: 100vh; }
+  aside { background: #fff; border-left: 1px solid #dde4ec; padding: 16px; overflow: auto; max-height: 100vh; position: sticky; top: 0; }
+  aside h1 { font-size: 20px; margin: 0 0 4px; }
+  aside h3 { font-size: 15px; margin: 18px 0 8px; color: #0f6b66; border-bottom: 1px solid #e5ecf2; padding-bottom: 4px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 8px 0 3px; }
+  input[type=text], input[type=date], textarea, select { width: 100%; padding: 8px 10px; border: 1px solid #ccd6e0; border-radius: 8px; font: inherit; font-size: 14px; }
+  textarea { min-height: 70px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tpls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tpls button, .btn { border: 1px solid #ccd6e0; background: #f7f9fb; border-radius: 8px; padding: 8px 6px; font: inherit; font-size: 13px; cursor: pointer; }
+  .tpls button.on { border-color: #0f6b66; background: #e2f5f3; font-weight: 700; }
+  .btn.pri { background: #0f6b66; color: #fff; border-color: #0f6b66; font-weight: 700; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatches button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ccd6e0; cursor: pointer; }
+  .imgrow { display: flex; align-items: center; gap: 8px; }
+  .imgrow img { height: 34px; max-width: 70px; object-fit: contain; border: 1px dashed #ccd6e0; border-radius: 6px; background: #fff; }
+  .muted { color: #6b7c8c; font-size: 12.5px; }
+  input[type=range] { width: 100%; }
+  .people { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
+  .people button { text-align: right; }
+  .people button.on { border-color: #c9a227; background: #fff7dd; font-weight: 700; }
+  main { padding: 24px; overflow: auto; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  /* ---------- الشهادة (A4 أفقي) ---------- */
+  .cert { width: 297mm; height: 210mm; position: relative; background: #fff; overflow: hidden; color: var(--ink); font-family: var(--font), serif;
+          box-shadow: 0 10px 40px #0002; transform-origin: top center; }
+  .cert .frame { position: absolute; inset: 9mm; border: 2.5mm solid var(--c1); }
+  .cert .frame::after { content: ""; position: absolute; inset: 2.5mm; border: .7mm solid var(--c2); }
+  .cert .inner { position: absolute; inset: 18mm 22mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cert .top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; font-size: 13pt; line-height: 1.6; }
+  .cert .top .r { text-align: right; } .cert .top .l { text-align: left; }
+  .cert .logo { height: 24mm; max-width: 50mm; object-fit: contain; }
+  .cert .ttl { font-size: 36pt; font-weight: 700; color: var(--c1); margin: 2mm 0 0; letter-spacing: 1px; }
+  .cert .sub { font-size: 14pt; color: var(--c2); margin: 0 0 2mm; font-weight: 700; }
+  .cert .body { font-size: 15pt; line-height: 1.75; max-width: 225mm; }
+  .cert .name { font-family: var(--nameFont), var(--font), serif; font-size: 30pt; color: var(--c1); font-weight: 700; margin: 1mm 0; display: inline-block; padding: 0 10mm; border-bottom: .6mm solid var(--c2); }
+  .cert .place { display: inline-block; background: var(--c2); color: #fff; border-radius: 30px; padding: 1mm 8mm; font-weight: 700; font-family: Tajawal, sans-serif; font-size: 13pt; margin: 0 1mm; }
+  .cert .wish { font-size: 14pt; margin-top: 1mm; }
+  .cert .signs { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; font-size: 13pt; }
+  .cert .sig { width: 70mm; text-align: center; position: relative; }
+  .cert .sig .role { font-weight: 700; color: var(--c1); }
+  .cert .sig .who { margin-top: 1mm; }
+  .cert .sig img.signImg { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12mm; object-fit: contain; }
+  .cert .stamp { position: absolute; object-fit: contain; opacity: .9; }
+  .cert .date { font-size: 12pt; color: #556; }
+  .cert .medal { position: absolute; font-size: 44pt; }
+  .cert .qr { width: 30mm; text-align: center; font-family: Tajawal, sans-serif; font-size: 7.5pt; color: #445; line-height: 1.3; align-self: flex-end; }
+  .cert .qr .box { width: 22mm; height: 22mm; margin: 0 auto 1mm; background: #fff; padding: 1.2mm; border-radius: 1.5mm; }
+  .cert .qr .box svg { width: 100%; height: 100%; display: block; }
+  .cert .qr .box.ph { border: .4mm dashed #99a; display: flex; align-items: center; justify-content: center; font-size: 7pt; color: #889; }
+  .cert .qr b { font-family: monospace; letter-spacing: .5px; font-size: 8pt; }
+  .cert.t-dark .qr { color: #fffc; }
+  .msg { font-size: 13px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #eef7f6; color: #0f6b66; }
+  .msg.err { background: #fdecec; color: #b42318; }
+  .msg:empty { display: none; }
+  /* وضع الطالب: الشهادة فقط مع زر التحميل */
+  body.studentMode .layout { display: block; }
+  body.studentMode aside { display: none; }
+  .sbar { display: none; }
+  body.studentMode .sbar { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; padding: 14px; background: #fff; border-bottom: 1px solid #dde4ec; position: sticky; top: 0; z-index: 2; }
+  .sbar a { color: #0f6b66; }
+
+  /* الأنماط */
+  .cert.t-classic { background: radial-gradient(circle at 50% 40%, #fffdf6, #fff); }
+  .cert.t-modern .frame { border: none; inset: 0; }
+  .cert.t-modern .frame::after { display: none; }
+  .cert.t-modern::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 16mm; background: linear-gradient(var(--c1), var(--c2)); }
+  .cert.t-modern::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 5mm; background: var(--c2); }
+  .cert.t-modern .ttl { font-family: Cairo, sans-serif; font-weight: 900; }
+  .cert.t-royal { background: linear-gradient(135deg, #fffaf0, #fff 40%, #fffaf0); }
+  .cert.t-royal .frame { border-style: double; border-width: 4mm; border-color: var(--c2); }
+  .cert.t-royal .frame::after { border-color: var(--c1); border-style: dashed; }
+  .cert.t-royal .corner { position: absolute; width: 30mm; height: 30mm; border: 1.5mm solid var(--c1); }
+  .cert.t-royal .corner.a { top: 14mm; right: 14mm; border-left: none; border-bottom: none; }
+  .cert.t-royal .corner.b { top: 14mm; left: 14mm; border-right: none; border-bottom: none; }
+  .cert.t-royal .corner.c { bottom: 14mm; right: 14mm; border-left: none; border-top: none; }
+  .cert.t-royal .corner.d { bottom: 14mm; left: 14mm; border-right: none; border-top: none; }
+  .cert:not(.t-royal) .corner { display: none; }
+  .cert.t-wave .frame { border: none; }
+  .cert.t-wave .frame::after { display: none; }
+  .cert.t-wave .wave { position: absolute; left: 0; right: 0; height: 34mm; }
+  .cert.t-wave .wave.top { top: 0; } .cert.t-wave .wave.bot { bottom: 0; transform: scaleY(-1); }
+  .cert:not(.t-wave) .wave { display: none; }
+  .cert.t-wave .inner { inset: 24mm 22mm 32mm; }
+  .cert.t-wave .wave { height: 26mm; }
+  .cert.t-minimal .frame { border-width: .6mm; inset: 12mm; }
+  .cert.t-minimal .frame::after { display: none; }
+  .cert.t-minimal .ttl { font-weight: 400; letter-spacing: 6px; }
+  .cert.t-dark { background: var(--c1); color: #fff; }
+  .cert.t-dark .frame { border-color: var(--c2); }
+  .cert.t-dark .frame::after { border-color: #ffffff55; }
+  .cert.t-dark .ttl, .cert.t-dark .name, .cert.t-dark .sig .role { color: #fff; }
+  .cert.t-dark .date { color: #fffc; }
+
+  @media print {
+    @page { size: A4 landscape; margin: 0; }
+    body { background: #fff; }
+    aside, .bar, .noPrint, .sbar { display: none !important; }
+    .layout { display: block; } main { padding: 0; }
+    .stage { gap: 0; display: block; }
+    .cert { box-shadow: none; transform: none !important; margin: 0 !important; page-break-after: always; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } aside { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <h1>🎖️ شهادات التقدير</h1>
+    <div class="muted">عدّل الخانات وتظهر الشهادة مباشرة. الإعدادات (المدرسة، المدير، التوقيع، الختم، النمط) تُحفظ في هذا الجهاز للمرة القادمة.</div>
+
+    <div id="peopleBox" hidden>
+      <h3>أوائل الاختبار</h3>
+      <div class="people" id="people"></div>
+    </div>
+
+    <h3>بيانات الطالب</h3>
+    <label>اسم الطالب</label><input type="text" data-f="name" placeholder="اسم الطالب"/>
+    <div class="two">
+      <div><label>الصف</label><select data-f="grade"><option>الثالث الثانوي</option><option>الثاني الثانوي</option><option>الأول الثانوي</option><option value="">— بدون —</option></select></div>
+      <div><label>الفصل</label><input type="text" data-f="cls" placeholder="3/1"/></div>
+    </div>
+    <div class="two">
+      <div><label>المركز</label><select data-f="place"><option>المركز الأول</option><option>المركز الثاني</option><option>المركز الثالث</option><option>المركز الثاني مكرر</option><option>المركز الثالث مكرر</option><option value="">— بدون —</option></select></div>
+      <div><label>النسبة (اختياري)</label><input type="text" data-f="score" placeholder="مثل 96%"/></div>
+    </div>
+    <label>المناسبة</label><input type="text" data-f="occasion" placeholder="اختبار الأسبوع — التحصيلي"/>
+
+    <h3>نص الشهادة</h3>
+    <label>العنوان</label><input type="text" data-f="title"/>
+    <label>العنوان الفرعي</label><input type="text" data-f="subtitle"/>
+    <label>قبل الاسم</label><input type="text" data-f="before"/>
+    <label>بعد الاسم <span class="muted">({الصف} {الفصل} {المركز} {المناسبة} {النسبة} تُستبدل تلقائيًا)</span></label><textarea data-f="after"></textarea>
+    <label>الدعاء / الختام</label><input type="text" data-f="wish"/>
+    <label>التاريخ</label><input type="text" data-f="date"/>
+
+    <h3>المدرسة والتوقيعات</h3>
+    <label>الترويسة (يمين، كل سطر في سطر)</label><textarea data-f="header" style="min-height:80px"></textarea>
+    <div class="two">
+      <div><label>صفة الموقّع الأول</label><input type="text" data-f="role1"/></div>
+      <div><label>الاسم</label><input type="text" data-f="who1"/></div>
+    </div>
+    <div class="two">
+      <div><label>صفة الموقّع الثاني</label><input type="text" data-f="role2"/></div>
+      <div><label>الاسم (المدير)</label><input type="text" data-f="who2"/></div>
+    </div>
+    <label>الشعار (يسار الترويسة)</label>
+    <div class="imgrow"><input type="file" accept="image/*" data-img="logo"/><img id="pv_logo" alt="" hidden/><button class="btn" data-clear="logo">حذف</button></div>
+    <label>توقيع الموقّع الأول</label>
+    <div class="imgrow"><input type="file" accept="image/*" data-img="sign1"/><img id="pv_sign1" alt="" hidden/><button class="btn" data-clear="sign1">حذف</button></div>
+    <label>توقيع المدير</label>
+    <div class="imgrow"><input type="file" accept="image/*" data-img="sign2"/><img id="pv_sign2" alt="" hidden/><button class="btn" data-clear="sign2">حذف</button></div>
+    <label>الختم</label>
+    <div class="imgrow"><input type="file" accept="image/*" data-img="stamp"/><img id="pv_stamp" alt="" hidden/><button class="btn" data-clear="stamp">حذف</button></div>
+    <label style="font-weight:400"><input type="checkbox" id="knockout" checked/> إزالة الخلفية البيضاء من التوقيع والختم عند الرفع (للصور الممسوحة)</label>
+    <div class="two">
+      <div><label>حجم التوقيع</label><input type="range" min="10" max="40" data-n="signH"/></div>
+      <div><label>حجم الختم</label><input type="range" min="20" max="70" data-n="stampH"/></div>
+    </div>
+    <div class="two">
+      <div><label>موضع الختم أفقيًا</label><input type="range" min="5" max="95" data-n="stampX"/></div>
+      <div><label>موضع الختم رأسيًا</label><input type="range" min="40" max="92" data-n="stampY"/></div>
+    </div>
+
+    <h3>الشكل</h3>
+    <label>النمط</label>
+    <div class="tpls" id="tpls"></div>
+    <label>الألوان</label>
+    <div class="swatches" id="swatches"></div>
+    <div class="two" style="margin-top:6px">
+      <div><label>اللون الأساسي</label><input type="color" data-c="c1"/></div>
+      <div><label>اللون الثانوي</label><input type="color" data-c="c2"/></div>
+    </div>
+    <div class="two">
+      <div><label>خط الشهادة</label><select data-f="font"></select></div>
+      <div><label>خط الاسم</label><select data-f="nameFont"></select></div>
+    </div>
+    <label><input type="checkbox" data-b="medal"/> إظهار ميدالية المركز 🥇🥈🥉</label>
+    <label><input type="checkbox" data-b="qr"/> رمز تحقق QR (يمسحه أي أحد ويتأكد أن الشهادة أصلية)</label>
+
+    <h3>حفظ وطباعة</h3>
+    <div class="bar" style="justify-content:flex-start">
+      <button class="btn pri" id="printOne">🖨️ طباعة / حفظ PDF</button>
+      <button class="btn pri" id="printAll" hidden>🖨️ طباعة شهادات الكل</button>
+      <button class="btn" id="reset">↺ إعادة الإعدادات</button>
+    </div>
+    <div id="pubBox" hidden style="margin-top:10px">
+      <button class="btn pri" id="publish" style="width:100%">📤 نشر الشهادات للطلاب</button>
+      <div class="muted" style="margin-top:4px">يظهر لكل طالب زر «تحميل الشهادة» في صفحة «الأوائل» عنده، بنفس هذا التصميم.</div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="muted" style="margin-top:6px">للحفظ PDF: اضغط «طباعة» ثم اختر «حفظ بتنسيق PDF». الورق A4 أفقي، وفعّل «رسومات الخلفية» إن ظهرت الألوان باهتة.</div>
+  </aside>
+
+  <main>
+    <div class="sbar"><button class="btn pri" id="sPrint">⬇️ تحميل الشهادة (حفظ PDF)</button><span class="muted">من نافذة الطباعة اختر «حفظ بتنسيق PDF»</span><a href="index.html#top">↩️ رجوع للتحصيلي</a></div>
+    <div class="stage" id="stage"></div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="tk-client.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  const KEY = "najm_cert_v1";
+  const T = window.Tahsili;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const TPLS = { classic: "كلاسيكي", royal: "ملكي", modern: "عصري", wave: "أمواج", minimal: "بسيط", dark: "داكن" };
+  const PALETTES = [["#0f6b66", "#c9a227"], ["#0f2a4a", "#f5b301"], ["#1b5e20", "#a1887f"], ["#6a1b9a", "#d4af37"], ["#8b1e3f", "#c9a227"], ["#263238", "#00a985"], ["#004d73", "#e0a100"]];
+  const FONTS = ["Amiri", "Cairo", "Tajawal", "Reem Kufi", "Aref Ruqaa", "El Messiri"];
+  const DEFAULTS = {
+    tpl: "classic", c1: "#0f6b66", c2: "#c9a227", font: "Amiri", nameFont: "Aref Ruqaa", medal: true,
+    name: "اسم الطالب", grade: "الثالث الثانوي", cls: "", place: "المركز الأول", score: "", occasion: "اختبار الأسبوع في التحصيلي",
+    title: "شهادة شكر وتقدير", subtitle: "منصة تمكّن — التحصيلي",
+    before: "يسرّ إدارة المدرسة أن تتقدم بالشكر والتقدير للطالب",
+    after: "بالصف {الصف} {الفصل} لحصوله على {المركز} في {المناسبة} {النسبة}\nتقديرًا لتميّزه واجتهاده، متمنين له دوام التفوق والنجاح",
+    wish: "والله ولي التوفيق", date: new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).replace(/\s*هـ\s*$/, "") + " هـ",
+    header: "المملكة العربية السعودية\nوزارة التعليم\nمجمع الأمير سلطان التعليمي — القسم الثانوي",
+    role1: "الموجه الطلابي", who1: "", role2: "مدير المدرسة", who2: "",
+    signH: 20, stampH: 38, stampX: 30, stampY: 84, logo: "", sign1: "", sign2: "", stamp: "", qr: true
+  };
+  // ما يُحفظ للمرة القادمة (لا نحفظ بيانات الطالب)
+  const KEEP = ["tpl", "c1", "c2", "font", "nameFont", "medal", "title", "subtitle", "before", "after", "wish", "header", "role1", "who1", "role2", "who2", "signH", "stampH", "stampX", "stampY", "logo", "sign1", "sign2", "stamp", "occasion", "qr"];
+  const DESIGN = KEEP.filter(k => k !== "occasion");   // ما يُنشر للطلاب مع الشهادة
+  let st = { ...DEFAULTS };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  const save = () => { const o = {}; KEEP.forEach(k => o[k] = st[k]); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* الصور كبيرة جدًا */ } };
+
+  // قائمة الأوائل القادمة من لوحة الموجه
+  let people = [];
+  try { people = JSON.parse(sessionStorage.getItem("najm_cert_people") || "[]"); } catch {}
+  let cur = 0;
+  if (people.length) applyPerson(0);
+
+  function applyPerson(i) {
+    cur = i; const p = people[i];
+    Object.assign(st, { name: p.name, grade: p.grade || st.grade, cls: p.cls || "", place: p.place || "", score: p.score || "", occasion: p.occasion || st.occasion, code: p.code || "" });
+  }
+
+  // ---------- الواجهة ----------
+  $("#tpls").innerHTML = Object.entries(TPLS).map(([k, v]) => `<button type="button" data-t="${k}">${v}</button>`).join("");
+  $("#swatches").innerHTML = PALETTES.map(([a, b], i) => `<button type="button" data-p="${i}" title="ألوان ${i + 1}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join("");
+  document.querySelectorAll('select[data-f="font"], select[data-f="nameFont"]').forEach(s => s.innerHTML = FONTS.map(f => `<option style="font-family:'${f}'">${f}</option>`).join(""));
+
+  function fillForm() {
+    document.querySelectorAll("[data-f]").forEach(el => el.value = st[el.dataset.f] ?? "");
+    document.querySelectorAll("[data-n]").forEach(el => el.value = st[el.dataset.n]);
+    document.querySelectorAll("[data-c]").forEach(el => el.value = st[el.dataset.c]);
+    document.querySelectorAll("[data-b]").forEach(el => el.checked = !!st[el.dataset.b]);
+    document.querySelectorAll("#tpls button").forEach(b => b.classList.toggle("on", b.dataset.t === st.tpl));
+    ["logo", "sign1", "sign2", "stamp"].forEach(k => { const im = $("#pv_" + k); im.hidden = !st[k]; if (st[k]) im.src = st[k]; });
+    if (people.length) {
+      $("#peopleBox").hidden = false; $("#printAll").hidden = false; $("#pubBox").hidden = !people.some(p => p.student_id);
+      $("#people").innerHTML = people.map((p, i) => `<button type="button" class="btn ${i === cur ? "on" : ""}" data-person="${i}">${esc(p.place || "")} — ${esc(p.name)}</button>`).join("");
+      document.querySelectorAll("[data-person]").forEach(b => b.onclick = () => { applyPerson(+b.dataset.person); fillForm(); render(); });
+    }
+  }
+  document.querySelectorAll("[data-f]").forEach(el => el.addEventListener("input", () => { st[el.dataset.f] = el.value; if (people.length && ["name", "grade", "cls", "place", "score"].includes(el.dataset.f)) people[cur][el.dataset.f === "cls" ? "cls" : el.dataset.f] = el.value; if (!people[cur].student_id) people[cur].code = ""; save(); render(); }));
+  document.querySelectorAll("[data-n]").forEach(el => el.addEventListener("input", () => { st[el.dataset.n] = +el.value; save(); render(); }));
+  document.querySelectorAll("[data-c]").forEach(el => el.addEventListener("input", () => { st[el.dataset.c] = el.value; save(); render(); }));
+  document.querySelectorAll("[data-b]").forEach(el => el.addEventListener("change", () => { st[el.dataset.b] = el.checked; save(); render(); }));
+  document.querySelectorAll("#tpls button").forEach(b => b.onclick = () => { st.tpl = b.dataset.t; save(); fillForm(); render(); });
+  document.querySelectorAll("#swatches button").forEach(b => b.onclick = () => { [st.c1, st.c2] = PALETTES[+b.dataset.p]; save(); fillForm(); render(); });
+  document.querySelectorAll("[data-clear]").forEach(b => b.onclick = () => { st[b.dataset.clear] = ""; save(); fillForm(); render(); });
+  document.querySelectorAll("[data-img]").forEach(inp => inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    st[inp.dataset.img] = await loadImage(f, inp.dataset.img !== "logo" && $("#knockout").checked);
+    save(); fillForm(); render(); inp.value = "";
+  });
+  $("#reset").onclick = () => { if (!confirm("إعادة كل الإعدادات (والصور) للوضع الافتراضي؟")) return; localStorage.removeItem(KEY); st = { ...DEFAULTS }; if (people.length) applyPerson(cur); fillForm(); render(); };
+  $("#printOne").onclick = async () => { if (await withCodes([current()])) { render(); await ready(); window.print(); } };
+  $("#printAll").onclick = async () => { if (await withCodes(people)) { render(true); await ready(); window.print(); render(); } };
+  $("#publish").onclick = async () => {
+    const list = people.filter(p => p.student_id);
+    const b = $("#publish"); b.disabled = true; msg("جارٍ النشر…");
+    try {
+      const db = await adminDb();
+      const design = {}; DESIGN.forEach(k => design[k] = st[k]);
+      design.date = st.date;
+      const { error: e1 } = await db.rpc("admin_save_cert_design", { p_design: design }); if (e1) throw e1;
+      await issue(list, true);
+      msg(`✔ نُشرت ${list.length} شهادة. يجدها كل طالب في صفحة «🏆 الأوائل» ← «تحميل الشهادة».`); render();
+    } catch (e) { msg(e.message || String(e), true); }
+    b.disabled = false;
+  };
+
+  // ---------- رمز التحقق ----------
+  const msg = (t, err) => { const m = $("#msg"); m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); };
+  const current = () => people.length ? people[cur] : (single.name === st.name && single.place === st.place && single.occasion === st.occasion ? single : (single = { name: st.name, place: st.place, occasion: st.occasion, code: "" }));
+  let single = {};
+  const ready = async () => { try { await document.fonts.ready; } catch {} await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); await new Promise(r => setTimeout(r, 60)); };
+  async function adminDb() {
+    const db = T && T.client();
+    if (!db) throw new Error("قاعدة البيانات غير مربوطة.");
+    const { data } = await db.auth.getSession();
+    if (!data || !data.session) throw new Error("لإصدار رمز التحقق افتح هذه الصفحة من لوحة الموجه بعد تسجيل الدخول.");
+    return db;
+  }
+  async function issue(list, publish) {
+    const items = list.filter(p => String(p.name || "").trim()).map(p => ({ student_id: p.student_id || null, exam_id: p.exam_id || null, name: p.name,
+      grade: p.grade ?? st.grade, cls: p.cls || "", place: p.place || "", score: p.score || "", occasion: p.occasion || st.occasion, cert_date: st.date }));
+    if (!items.length) return;
+    const db = await adminDb();
+    const { data, error } = await db.rpc("admin_issue_certificates", { p_items: items, p_publish: !!publish });
+    if (error) throw error;
+    list.filter(p => String(p.name || "").trim()).forEach((p, i) => { if (data[i]) p.code = data[i].code; });
+    if (people.length) { st.code = people[cur].code || ""; try { sessionStorage.setItem("najm_cert_people", JSON.stringify(people)); } catch {} }
+  }
+  // قبل الطباعة: نصدر الرموز الناقصة. إن تعذّر نسأل: نطبع بدون QR؟
+  async function withCodes(list) {
+    if (!st.qr || list.every(p => p.code)) return true;
+    msg("جارٍ إصدار رموز التحقق…");
+    try { await issue(list.filter(p => !p.code), false); msg(""); return true; }
+    catch (e) {
+      msg(e.message || String(e), true);
+      if (!confirm((e.message || "تعذّر إصدار رمز التحقق") + "\n\nطباعة بدون رمز QR؟")) return false;
+      st.qr = false; fillForm(); return true;
+    }
+  }
+  const verifyUrl = code => new URL("verify.html?c=" + encodeURIComponent(code), location.href).href;
+  function qrHtml(code) {
+    if (!st.qr) return "";
+    if (!code || !window.qrcode) return `<div class="qr"><div class="box ph">رمز التحقق<br>يظهر عند الطباعة</div>للتحقق من الشهادة</div>`;
+    const q = window.qrcode(0, "M"); q.addData(verifyUrl(code)); q.make();
+    return `<div class="qr"><div class="box">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>امسح للتحقق · <b>${esc(code)}</b></div>`;
+  }
+
+  // يصغّر الصورة، ويحوّل الأبيض لشفاف (للتوقيع والختم الممسوح)
+  function loadImage(file, knock) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 900, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height);
+        if (knock) {
+          const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+          for (let i = 0; i < p.length; i += 4) {
+            const m = Math.min(p[i], p[i + 1], p[i + 2]);
+            if (m > 225) p[i + 3] = 0; else if (m > 180) p[i + 3] = Math.round(p[i + 3] * (225 - m) / 45);
+          }
+          x.putImageData(d, 0, 0);
+        }
+        res(c.toDataURL("image/png"));
+      };
+      img.onerror = rej;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  // ---------- الرسم ----------
+  const MEDAL = { "الأول": "🥇", "الثاني": "🥈", "الثالث": "🥉" };
+  function fillText(t, d) {
+    return esc(t).replace(/\{الصف\}/g, esc(d.grade)).replace(/\{الفصل\}/g, d.cls ? "(" + esc(d.cls) + ")" : "")
+      .replace(/\{المركز\}/g, d.place ? `<span class="place">${esc(d.place)}</span>` : "")
+      .replace(/\{المناسبة\}/g, esc(d.occasion)).replace(/\{النسبة\}/g, d.score ? "بنسبة " + esc(d.score) : "")
+      .replace(/\n/g, "<br>").replace(/\s{2,}/g, " ");
+  }
+  const WAVE = c => `<svg class="wave" viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M0,0 H1000 V60 C800,120 650,10 500,55 C350,100 200,20 0,80 Z" fill="${c}" opacity=".9"/><path d="M0,0 H1000 V35 C820,85 640,0 500,35 C360,70 180,5 0,50 Z" fill="var(--c2)" opacity=".85"/></svg>`;
+  function certHtml(d) {
+    const medal = st.medal && d.place ? Object.keys(MEDAL).find(k => d.place.includes(k)) : null;
+    return `<div class="cert t-${st.tpl}" style="--c1:${st.c1};--c2:${st.c2};--font:'${st.font}';--nameFont:'${st.nameFont}'">
+      ${WAVE(st.c1).replace('class="wave"', 'class="wave top"')}${WAVE(st.c1).replace('class="wave"', 'class="wave bot"')}
+      <div class="frame"></div><div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+      <div class="inner">
+        <div class="top"><div class="r">${esc(st.header).replace(/\n/g, "<br>")}</div>
+          <div class="l">${st.logo ? `<img class="logo" src="${st.logo}" alt=""/>` : ""}</div></div>
+        ${medal ? `<div style="font-size:34pt;line-height:1;margin-top:-6mm">${MEDAL[medal]}</div>` : ""}
+        <div class="ttl">${esc(st.title)}</div>
+        <div class="sub">${esc(st.subtitle)}</div>
+        <div class="body">${esc(st.before)}<br><span class="name">${esc(d.name)}</span><br>${fillText(st.after, d)}</div>
+        <div class="wish">${esc(st.wish)}</div>
+        <div class="date">${esc(st.date)}</div>
+        <div class="signs">
+          <div class="sig">${st.sign1 ? `<img class="signImg" src="${st.sign1}" style="height:${st.signH}mm" alt=""/>` : ""}<div class="role">${esc(st.role1)}</div><div class="who">${esc(st.who1) || "&nbsp;"}</div></div>
+          ${qrHtml(d.code)}
+          <div class="sig">${st.sign2 ? `<img class="signImg" src="${st.sign2}" style="height:${st.signH}mm" alt=""/>` : ""}<div class="role">${esc(st.role2)}</div><div class="who">${esc(st.who2) || "&nbsp;"}</div></div>
+        </div>
+      </div>
+      ${st.stamp ? `<img class="stamp" src="${st.stamp}" style="height:${st.stampH}mm;left:${st.stampX}%;top:${st.stampY}%;transform:translate(-50%,-50%)" alt=""/>` : ""}
+    </div>`;
+  }
+  function render(all) {
+    const list = all && people.length ? people : [{ name: st.name, grade: st.grade, cls: st.cls, place: st.place, score: st.score, occasion: st.occasion, code: people.length ? people[cur].code : current().code }];
+    $("#stage").innerHTML = list.map(p => certHtml({ ...p, grade: p.grade ?? st.grade, occasion: p.occasion || st.occasion })).join("");
+    fit();
+  }
+  function fit() {
+    if (matchMedia("print").matches) return;
+    const w = $("main").clientWidth - 48, mm = 3.7795;
+    const k = Math.min(1, w / (297 * mm));
+    document.querySelectorAll(".cert").forEach(c => { c.style.transform = `scale(${k})`; c.style.marginBottom = `${-(1 - k) * 210 * mm}px`; });
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("afterprint", () => render());
+  const qCode = new URLSearchParams(location.search).get("code");
+  if (qCode) studentMode(qCode); else { fillForm(); render(); }
+
+  // الطالب يفتح شهادته من صفحة «الأوائل»: بالتصميم الذي اعتمده الموجه
+  async function studentMode(code) {
+    document.body.classList.add("studentMode");
+    document.title = "شهادتي — تمكّن";
+    $("#stage").innerHTML = `<p style="text-align:center">جارٍ تحميل الشهادة…</p>`;
+    try {
+      const S = T.student;
+      if ((await S.init()).state !== "ok") throw new Error("سجّل دخولك في تمكّن أولًا ثم افتح الشهادة من صفحة «الأوائل» في التحصيلي.");
+      const [certs, design] = await Promise.all([S.certificates(), S.certDesign()]);
+      const c = certs.find(x => x.code === code);
+      if (!c) throw new Error("لم نجد هذه الشهادة في حسابك.");
+      st = { ...DEFAULTS, ...(design || {}) };
+      if (c.cert_date) st.date = c.cert_date;
+      people = [{ name: c.name, grade: c.grade || "", cls: c.cls || "", place: c.place || "", score: c.score || "", occasion: c.occasion || "", code: c.code }];
+      cur = 0; applyPerson(0); render();
+      $("#sPrint").onclick = async () => { render(); await ready(); window.print(); };
+    } catch (e) { $("#stage").innerHTML = `<p class="msg err" style="max-width:520px;margin:30px auto;text-align:center">${esc(e.message || e)}</p>`; }
+  }
+})();
+</script>
+</body>
+</html>

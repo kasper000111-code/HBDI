@@ -4,36 +4,36 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="robots" content="noindex"/>
-  <title>دخول الموجه — منصة النجم</title>
+  <title>دخول الموجه — تمكّن</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div class="wrap">
   <header class="noPrint">
-    <div class="brandHead"><img src="logo.svg" alt=""/><h1>منصة النجم</h1></div>
+    <div class="brandHead"><img src="logo.svg" alt=""/><h1>تمكّن — التحصيلي</h1></div>
     <h2 style="text-align:center;margin:6px 0 0">دخول الموجه</h2>
-    <p class="muted center"><a href="index.html" >صفحة الطلاب</a> · <a href="admin.html" >إدارة الأسئلة</a></p>
+    <p class="muted center"><a href="../admin.html">لوحة إدارة تمكّن</a> · <a href="admin.html">أسئلة التحصيلي</a></p>
   </header>
 
   <div id="notConfigured" class="notice hidden">قاعدة البيانات غير مربوطة بعد. عبّئ <b>config.js</b> كما في README لتعمل هذه الصفحة.</div>
 
-  <section class="card hidden" id="loginCard">
-    <h2>تسجيل دخول الموجه</h2>
-    <label class="field"><span>البريد</span><input type="email" id="email" autocomplete="username"/></label>
-    <label class="field"><span>كلمة المرور</span><input type="password" id="password" autocomplete="current-password"/></label>
-    <div class="row"><button id="loginBtn" type="button">دخول</button></div>
+  <section class="card hidden" id="loginCard" style="text-align:center">
+    <h2>ادخل من لوحة إدارة تمكّن</h2>
+    <p class="muted">صفحات التحصيلي تستخدم دخول إدارة تمكّن نفسه. سجّل دخولك في لوحة الإدارة ثم ارجع لهذه الصفحة (أو افتحها من تبويب «🧪 التحصيلي»).</p>
+    <input type="hidden" id="email"/><input type="hidden" id="password"/>
+    <div class="row" style="justify-content:center"><a class="btn" id="loginBtn" href="../admin.html">دخول لوحة إدارة تمكّن</a></div>
     <div class="error" id="loginErr"></div>
   </section>
 
   <section id="area" class="hidden">
     <div class="row space noPrint" style="margin:0 0 16px">
       <span class="muted" id="whoami"></span>
-      <button class="secondary" id="logoutBtn" type="button">تسجيل الخروج</button>
+      <button class="secondary" id="logoutBtn" type="button">↩ لوحة إدارة تمكّن</button>
     </div>
     <div class="tabs noPrint">
       <button type="button" data-tab="studentsTab" class="active">الطلاب</button>
-      <button type="button" data-tab="addTab">إضافة طلاب (Excel)</button>
+      <button type="button" data-tab="addTab" style="display:none">إضافة طلاب (Excel)</button>
       <button type="button" data-tab="reportTab" id="reportTabBtn">تقرير طالب</button>
       <button type="button" data-tab="classTab">تحليل الفصل</button>
     </div>
@@ -41,10 +41,11 @@
     <!-- قائمة الطلاب -->
     <div class="card tab noPrint" id="studentsTab">
       <div class="row" style="margin-top:0;margin-bottom:14px">
-        <button type="button" id="goUpload">⬆️ رفع ملف الطلاب (Excel)</button>
-        <a class="btn secondary" href="students-template.xlsx" download>⬇️ قالب ملف الطلاب</a>
+        <span class="muted">الطلاب يأتون من تمكّن تلقائيًا: الثالث الثانوي، ومن فعّلت لهم التحصيلي من الأول والثاني. الإضافة وكلمات المرور من «حسابات الطلاب» في لوحة إدارة تمكّن.</span>
+        <button type="button" id="goUpload" style="display:none">⬆️ رفع ملف الطلاب (Excel)</button>
+        
         <button type="button" class="secondary" id="exportStudents">⬇️ تنزيل قائمة الطلاب</button>
-        <button type="button" class="secondary" id="resetClass">🔑 كلمات مرور جديدة لطلاب القائمة</button>
+        <button type="button" class="secondary" id="resetClass" style="display:none"></button>
       </div>
       <div class="row" style="margin-top:0">
         <select id="classFilter" style="max-width:200px"></select>
@@ -59,6 +60,7 @@
     <div class="tab hidden" id="addTab">
       <div class="card noPrint">
         <h2>إضافة طالب</h2>
+        <p class="muted" style="margin-top:-4px">طلاب منصة تمكّن لا يحتاجون إضافة هنا: يدخلون التحصيلي من تمكّن مباشرة (الثالث الثانوي تلقائيًا، والأول والثاني بعد تفعيل الموجه من لوحة تمكّن). أضف هنا فقط من ليس له حساب في تمكّن.</p>
         <form id="addForm" class="grid2">
           <label class="field"><span>رقم الهوية (10 أرقام)</span><input type="text" name="nid" inputmode="numeric" maxlength="10" required/></label>
           <label class="field"><span>الاسم</span><input type="text" name="name" required/></label>
@@ -68,7 +70,6 @@
       </div>
       <div class="card noPrint">
         <h2>إضافة كل الطلاب من ملف إكسل مرة واحدة</h2>
-        <p><a class="btn secondary" href="students-template.xlsx" download>⬇️ تحميل قالب الطلاب</a></p>
         <p class="muted" style="margin-top:8px">الأعمدة: رقم الهوية، الاسم، الفصل. بعد الرفع يُنزَّل تلقائيًا ملف إكسل فيه رقم الهوية وكلمة المرور لكل طالب، وتظهر بطاقات للطباعة.</p>
         <label class="field"><span>⬆️ ملف الطلاب</span><input type="file" id="studentsFile" accept=".xlsx,.xls,.csv"/></label>
         <div id="bulkMsg"></div>
@@ -114,9 +115,9 @@
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
+<script src="tk-client.js"></script>
 <script src="common.js"></script>
 <script>
 (function () {
@@ -201,8 +202,6 @@
         <td>${m.pct != null ? `<b class="lv-${T.level(m.pct).key}" style="color:${T.level(m.pct).color}">${m.pct}%</b>` : "—"}</td>
         <td style="white-space:nowrap">
           <button type="button" data-report="${s.id}" style="padding:6px 10px">التقرير</button>
-          <button type="button" class="secondary" data-reset="${s.id}" style="padding:6px 10px">كلمة مرور جديدة</button>
-          <button type="button" class="danger" data-del="${s.id}" style="padding:6px 10px">حذف</button>
         </td></tr>`; }).join("");
     $("studentsTable").querySelectorAll("[data-report]").forEach(b => b.onclick = () => { $("reportStudent").value = b.dataset.report; openTab("reportTab"); });
     $("studentsTable").querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
@@ -324,7 +323,7 @@
     const skills = T.groupStats(rows, r => r.subject + "|" + r.category + "|" + r.skill);
     const name = g => g.key.split("|")[2];
     const m = studentSummary(s.id);
-    return [`منصة النجم — تقرير مستوى الطالب: ${s.full_name}${s.class_name ? " (" + s.class_name + ")" : ""}`,
+    return [`تمكّن — تقرير مستوى الطالب: ${s.full_name}${s.class_name ? " (" + s.class_name + ")" : ""}`,
       `نسبة الصواب العامة: ${m.pct ?? "—"}%` + (m.lastMock != null ? ` · آخر اختبار محاكاة: ${m.lastMock}%` : ""),
       "", "المواد:", ...subj.map(g => `- ${T.SUBJECTS[g.key]}: ${g.pct}%`),
       "", "المهارات القوية:", ...(skills.filter(g => g.pct >= 75).map(g => `- ${name(g)} (${g.pct}%)`).slice(0, 8)),
@@ -339,7 +338,7 @@
     const m = studentSummary(s.id);
     const at = attempts.filter(a => a.student_id === s.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
     $("report").innerHTML = `
-      <div class="brandHead" style="justify-content:flex-start"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>منصة النجم للاختبارات التحصيلية المحاكية</b></div>
+      <div class="brandHead" style="justify-content:flex-start"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>تمكّن — التحصيلي</b></div>
       <h2 style="margin-top:10px">تقرير مستوى الطالب</h2>
       <div class="grid2">
         <div>الاسم: <b>${esc(s.full_name)}</b></div><div>الفصل: <b>${esc(s.class_name || "—")}</b></div>
@@ -371,5 +370,7 @@
   refreshAuth();
 })();
 </script>
+<script src="exams-admin.js"></script>
+<script src="insights-admin.js"></script>
 </body>
 </html>

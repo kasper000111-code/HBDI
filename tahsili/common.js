@@ -59,20 +59,9 @@ window.Tahsili = (function () {
     return map[s] || null;
   }
 
-  function isConfigured() {
-    const c = window.TAHSILI_CONFIG || {};
-    return !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY && window.supabase);
-  }
-
-  let _client = null;
-  function client() {
-    if (!isConfigured()) return null;
-    if (!_client) {
-      const c = window.TAHSILI_CONFIG;
-      _client = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY);
-    }
-    return _client;
-  }
+  // التحصيلي يعمل على قاعدة تمكّن نفسها عبر api.php (انظر tk-client.js)
+  function isConfigured() { return !!window.TKDB; }
+  function client() { return window.TKDB || null; }
 
   async function loadQuestions() {
     const db = client();
@@ -191,7 +180,7 @@ window.Tahsili = (function () {
   const skillOf = q => (q.skill || "").trim() || "غير محددة";
 
   // ---------- حساب الطالب ----------
-  // يعمل مع Supabase، أو محليًا في وضع التجربة إذا لم تُربط القاعدة
+  // الطالب يأتي من جلسة تمكّن نفسها (api.php)، والبيانات في جداول th_ على قاعدة تمكّن
   const STUDENT_KEY = "najm_student_v1";
   const DEMO_KEY = "najm_demo_data_v1";
   const demo = {
@@ -206,30 +195,30 @@ window.Tahsili = (function () {
   }
   function useDemo() { const s = student.get(); return !client() || !s || s.demo; }
   async function rpc(name, args) {
-    const { data, error } = await client().rpc(name, { p_token: student.get().token, ...args });
+    const { data, error } = await client().rpc(name, args || {});
     if (error) {
-      if (/الجلسة/.test(error.message)) { student.logout(); location.reload(); }
+      if (error.status === 401 || /سجّل دخولك|تم تغيير الحساب/.test(error.message)) { location.href = tamakkonUrl(); }
       throw new Error(error.message);
     }
     return data;
   }
+  function tamakkonUrl() { return new URL((window.TAHSILI_CONFIG && window.TAHSILI_CONFIG.TAMAKKON_URL) || "../", location.href).href; }
 
+  // الطالب = جلسة تمكّن نفسها (لا دخول ثانٍ). init() يقرأ الجلسة من الخادم.
+  let _me = null;
   const student = {
-    get() { try { return JSON.parse(localStorage.getItem(STUDENT_KEY) || "null"); } catch { return null; } },
-    async login(nid, password) {
-      nid = String(nid).trim();
-      const db = client();
-      if (!db) {
-        const s = { token: "demo", national_id: nid, demo: true };
-        localStorage.setItem(STUDENT_KEY, JSON.stringify(s)); return s;
-      }
-      const { data, error } = await db.rpc("student_login", { p_national_id: nid, p_password: password });
-      if (error) throw new Error(error.message);
-      const s = { token: data[0].token, national_id: nid };
-      localStorage.setItem(STUDENT_KEY, JSON.stringify(s));
-      return s;
+    get() { return _me; },
+    // يعيد {state: "ok"|"login"|"locked"|"setup"} ويحفظ بيانات الطالب
+    async init() {
+      const m = await client().me(true);
+      if (!m || !m.ok) return { state: "error" };
+      if (!m.ready) return { state: "setup" };
+      if (!m.student) return { state: "login" };
+      if (!m.student.allowed) return { state: "locked", student: m.student };
+      _me = { token: "session", ...m.student };
+      return { state: "ok", student: _me };
     },
-    logout() { localStorage.removeItem(STUDENT_KEY); },
+    logout() { _me = null; location.href = tamakkonUrl(); },
 
     async profile() {
       if (useDemo()) return demoData().profile;
@@ -245,7 +234,12 @@ window.Tahsili = (function () {
       if (useDemo()) {
         const d = demoData();
         const bank = new Set(d.bank.map(String));
-        answers.forEach(a => a.correct ? bank.delete(String(a.question_id)) : bank.add(String(a.question_id)));
+        d.corrected = d.corrected || [];
+        answers.forEach(a => {
+          const id = String(a.question_id);
+          if (a.correct) { if (bank.delete(id)) { d.corrected = d.corrected.filter(c => c.question_id !== id); d.corrected.unshift({ question_id: id, corrected_at: new Date().toISOString() }); } }
+          else { bank.add(id); d.corrected = d.corrected.filter(c => c.question_id !== id); }
+        });
         d.bank = [...bank];
         d.attempts.unshift({ id: Date.now(), mode, title, total: answers.length, correct: answers.filter(a => a.correct).length,
           created_at: new Date().toISOString(),
@@ -255,6 +249,56 @@ window.Tahsili = (function () {
       }
       return await rpc("student_submit", { p_mode: mode, p_title: title,
         p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
+    },
+    // اختبارات الموجه المفتوحة الآن (اختبار الأسبوع وغيره)
+    async exams() {
+      if (useDemo()) return [];
+      return (await rpc("student_exams")).map(e => ({ ...e, question_ids: (e.question_ids || []).map(String) }));
+    },
+    async examStart(examId) {
+      if (useDemo()) return;
+      await rpc("student_exam_start", { p_exam_id: Number(examId) });
+    },
+    async submitExam(examId, answers) {
+      return await rpc("student_submit_exam", { p_exam_id: Number(examId),
+        p_answers: answers.map(a => ({ question_id: Number(a.question_id), chosen: a.chosen || null, seconds: a.seconds })) });
+    },
+    // أوائل آخر اختبارات الصف
+    async leaderboard() {
+      if (useDemo()) return [];
+      try { return await rpc("student_leaderboard"); }
+      catch (e) { if (/student_leaderboard/.test(e.message || "")) return []; throw e; }
+    },
+    // 🔥 عدد الأسابيع المتتالية التي تدرّب فيها
+    async streak() {
+      if (useDemo()) return 0;
+      try { return Number(await rpc("student_streak")) || 0; }
+      catch (e) { return 0; }
+    },
+    // إعدادات عامة من الموجه (مثل موعد اختبار التحصيلي)
+    async settings() {
+      const db = client(); if (!db) return {};
+      const { data, error } = await db.from("app_settings").select("key,value");
+      if (error) return {};
+      return Object.fromEntries((data || []).map(r => [r.key, r.value]));
+    },
+    // شهادات الطالب التي نشرها الموجه + تصميم الشهادة المعتمد
+    async certificates() {
+      if (useDemo()) return [];
+      try { return await rpc("student_certificates"); }
+      catch (e) { if (/student_certificates/.test(e.message || "")) return []; throw e; }
+    },
+    async certDesign() {
+      if (useDemo()) return null;
+      const r = (await rpc("student_cert_design"))[0];
+      const d = r && r.design;
+      return typeof d === "string" ? JSON.parse(d) : (d || null);
+    },
+    // الأسئلة التي أخطأ فيها ثم حلّها صحيحًا
+    async corrected() {
+      if (useDemo()) return (demoData().corrected || []);
+      try { return (await rpc("student_corrected")).map(c => ({ ...c, question_id: String(c.question_id) })); }
+      catch (e) { if (/student_corrected/.test(e.message || "")) return []; throw e; }
     },
     async wrongBank() {
       if (useDemo()) return demoData().bank.map(String);
@@ -299,6 +343,6 @@ window.Tahsili = (function () {
     }
   };
 
-  return { SUBJECTS, LETTERS, BOOKS, DIFFICULTY, normalizeDifficulty, normalizeBook, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
+  return { tamakkonUrl, SUBJECTS, LETTERS, BOOKS, DIFFICULTY, normalizeDifficulty, normalizeBook, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
            level, groupStats, catOf, skillOf, student };
 })();

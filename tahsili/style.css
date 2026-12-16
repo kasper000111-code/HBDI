@@ -1,12 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
 :root {
-  --bg: #f4f6fb; --card: #fff; --text: #13233a; --muted: #6b7a90; --line: #e3e8f0; --field: #fff;
-  --shadow: 0 2px 14px rgba(15,42,74,.07); --radius: 14px;
-  --accent: #0f2a4a; --accent2: #1d4373; --gold: #f5b301; --ok: #22c55e; --bad: #ef4444;
+  --bg: #eefbfc; --card: #fff; --text: #073d50; --muted: #668087; --line: #c9dfe2; --field: #fff;
+  --shadow: 0 8px 28px rgba(0,61,77,.08); --radius: 14px;
+  --accent: #006678; --accent2: #00a886; --gold: #f5b301; --ok: #22c55e; --bad: #ef4444;
   --math: #4f7cff; --physics: #10b981; --chemistry: #f05c5c; --biology: #e0a800;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font-family: 'Noto Sans Arabic', sans-serif; line-height: 1.7; min-height: 100vh; }
+body { background: var(--bg); color: var(--text); font-family: Tajawal, Arial, sans-serif; line-height: 1.7; min-height: 100vh; }
 .wrap { max-width: 900px; margin: 0 auto; padding: 24px; }
 header, .card { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--line); margin-bottom: 20px; }
 h1 { font-size: 28px; font-weight: 900; text-align: center; color: var(--accent); }

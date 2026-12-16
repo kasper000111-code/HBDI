@@ -1,4 +1,4 @@
-// منصة النجم — تطبيق الطالب
+// تمكّن — التحصيلي: تطبيق الطالب (يعمل داخل تمكّن على نفس قاعدة MySQL)
 (function () {
   const T = window.Tahsili;
   const S = T.student;
@@ -10,13 +10,16 @@
   const EXAM_KEY = "najm_exam_v1";
   const PRACTICE_KEY = "najm_practice_v1";
   const COLORS = { math: "var(--math)", physics: "var(--physics)", chemistry: "var(--chemistry)", biology: "var(--biology)" };
-  const MODE_NAMES = { practice: "تدريب", mock: "محاكي الاختبار", bank: "تدريب على الأخطاء" };
+  const MODE_NAMES = { practice: "تدريب", mock: "محاكي الاختبار", bank: "تدريب على الأخطاء", exam: "اختبار الموجه" };
   const AVATARS = ["🧑‍🎓", "👨‍🎓", "👩‍🎓", "🦁", "🦅", "🐎", "🚀", "🌟"];
   const CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "القطيف", "الجبيل",
     "الطائف", "تبوك", "بريدة", "عنيزة", "حائل", "أبها", "خميس مشيط", "نجران", "جازان", "ينبع", "الباحة", "عرعر", "سكاكا", "القريات", "الخرج"];
   const GRADES = ["الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي", "متخرج"];
 
-  let bank = [], byId = {}, profile = null;
+  // روابط «العودة إلى تمكّن»
+  document.querySelectorAll("[data-tamakkon]").forEach(a => { a.href = T.tamakkonUrl(); a.classList.remove("hidden"); });
+
+  let bank = [], byId = {}, profile = null, gradeFixed = false;
   let exam = null, practice = null, timerId = null;
 
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -46,26 +49,24 @@
   }
 
   // ---------- الدخول ----------
-  $("loginForm").onsubmit = async e => {
-    e.preventDefault();
-    $("loginErr").textContent = "";
-    const nid = $("nid").value.trim();
-    if (!/^\d{10}$/.test(nid)) { $("loginErr").textContent = "رقم الهوية يجب أن يكون 10 أرقام."; return; }
-    try { await S.login(nid, $("pw").value); await afterLogin(); }
-    catch (err) { $("loginErr").textContent = err.message; }
-  };
-  $("logoutBtn").onclick = () => { S.logout(); localStorage.removeItem(EXAM_KEY); localStorage.removeItem(PRACTICE_KEY); location.hash = ""; location.reload(); };
+  // «خروج» يرجع إلى تمكّن (الجلسة نفسها)، ومن هناك يسجّل الخروج إن أراد
+  $("logoutBtn").textContent = "تمكّن ↩";
+  $("logoutBtn").onclick = () => S.logout();
 
   async function afterLogin() {
     profile = await S.profile();
-    if (!profile.grade) return onboard(0, { avatar: profile.avatar || AVATARS[0], city: profile.city || "", school: profile.school || "", grade: "" });
+    // الصف يأتي من تمكّن لطلابه، فلا نسأل عنه إلا إذا كان فارغًا
+    if (!profile.city || !profile.school || !profile.grade) {
+      gradeFixed = !!profile.grade;
+      return onboard(0, { avatar: profile.avatar || AVATARS[0], city: profile.city || "", school: profile.school || "", grade: profile.grade || "" });
+    }
     enterApp();
   }
 
   // ---------- إعداد الحساب ----------
   function onboard(step, p) {
     view("vOnboard");
-    $("obBar").style.width = ((step + 1) / 3 * 100) + "%";
+    $("obBar").style.width = ((step + 1) / (gradeFixed ? 2 : 3) * 100) + "%";
     const body = $("obBody");
     if (step === 0) {
       body.innerHTML = `<div class="big-title">أهلًا ${esc(profile.full_name)}!</div>
@@ -80,12 +81,12 @@
         <datalist id="cityList">${CITIES.map(c => `<option value="${c}">`).join("")}</datalist>
         <label class="field"><span>مدرستك</span><input type="text" id="obSchool" value="${esc(p.school)}" placeholder="اسم المدرسة"/></label>
         <div class="error" id="obErr"></div>
-        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button><button id="obNext" style="flex:1">التالي ←</button></div>`;
+        <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button><button id="obNext" style="flex:1">${gradeFixed ? "ابدأ" : "التالي"} ←</button></div>`;
       body.querySelector("#obBack").onclick = () => onboard(0, p);
       body.querySelector("#obNext").onclick = () => {
         p.city = $("obCity").value.trim(); p.school = $("obSchool").value.trim();
         if (!p.city || !p.school) { $("obErr").textContent = "اكتب المدينة والمدرسة."; return; }
-        onboard(2, p);
+        if (gradeFixed) save(p); else onboard(2, p);
       };
     } else {
       body.innerHTML = `<div class="big-title">في أي صف تدرس؟</div>
@@ -93,12 +94,12 @@
         <div class="error" id="obErr"></div>
         <div class="row" style="margin-top:18px"><button class="btn-ghost" id="obBack">→ رجوع</button></div>`;
       body.querySelector("#obBack").onclick = () => onboard(1, p);
-      body.querySelectorAll("[data-g]").forEach(b => b.onclick = async () => {
-        p.grade = b.dataset.g;
-        try { await S.updateProfile(p); profile = { ...profile, ...p }; enterApp(); }
-        catch (e) { $("obErr").textContent = e.message; }
-      });
+      body.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { p.grade = b.dataset.g; save(p); });
     }
+  }
+  async function save(p) {
+    try { await S.updateProfile(p); profile = { ...profile, ...p }; enterApp(); }
+    catch (e) { $("obErr").textContent = e.message; }
   }
 
   // ---------- هيكل التطبيق ----------
@@ -123,7 +124,7 @@
     view("vApp");
     document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === page));
     clearInterval(timerId);
-    const pages = { home: pageHome, sim: pageSim, train: pageTrain, log: pageLog, stats: pageStats, practice: pagePractice, result: pageLog };
+    const pages = { top: pageTop, mistakes: pageMistakes, home: pageHome, sim: pageSim, train: pageTrain, log: pageLog, stats: pageStats, practice: pagePractice, result: pageLog };
     (pages[page] || pageHome)(arg);
   }
   const main = () => $("main");
@@ -134,7 +135,10 @@
   async function pageHome() {
     loading();
     try {
-      const [atts, wrong, stars] = await Promise.all([S.attempts(), S.wrongBank(), S.stars()]);
+      const [atts, wrong, stars, exams, streak, sets, statRows] = await Promise.all([S.attempts(), S.wrongBank(), S.stars(), S.exams().catch(() => []),
+        S.streak().catch(() => 0), S.settings().catch(() => ({})), S.stats(byId).catch(() => [])]);
+      const plan = reviewPlan(statRows, wrong);
+      const left = daysLeft(sets.tahsili_exam_date);
       const answered = atts.reduce((n, a) => n + a.total, 0), correct = atts.reduce((n, a) => n + a.correct, 0);
       const mocks = atts.filter(a => a.mode === "mock");
       const wrongN = wrong.filter(id => byId[id]).length;
@@ -142,6 +146,16 @@
         <div class="page-title">أهلًا ${esc(profile.full_name)} ${profile.avatar || ""}</div>
         <div class="page-sub">جاهز تتدرب اليوم؟ كل سؤال تحله يقربك من هدفك.</div>
         ${T.isConfigured() ? "" : `<div class="notice">الموقع يعمل على أسئلة تجريبية (وضع التجربة).</div>`}
+        <div class="chips">
+          ${left != null ? `<div class="chip count">⏳ ${left > 0 ? `باقي <b>${left}</b> ${left === 1 ? "يوم" : left === 2 ? "يومين" : left <= 10 ? "أيام" : "يومًا"} على ${esc(sets.tahsili_exam_label || "اختبار التحصيلي")}` : left === 0 ? `اليوم ${esc(sets.tahsili_exam_label || "اختبار التحصيلي")}، بالتوفيق 🤲` : ""}</div>` : ""}
+          <div class="chip streak ${streak ? "" : "off"}">🔥 ${streak ? `سلسلة التدريب: <b>${streak === 1 ? "أسبوع" : streak === 2 ? "أسبوعين" : streak + (streak <= 10 ? " أسابيع" : " أسبوعًا")}</b>` : "ابدأ سلسلتك"}<small>${streak ? "تدرّب هذا الأسبوع لتحافظ عليها" : "تدرّب مرة كل أسبوع لتكبر سلسلتك"}</small></div>
+        </div>
+        ${exams.map(e => `<div class="card examCall">
+          <div><span class="ic">🏆</span><b>${esc(e.title)}</b>
+            <div class="muted">${e.question_ids.length} سؤال · ${Math.round(e.question_ids.length * e.seconds_per_q / 60)} دقيقة · يغلق ${fmtDate(e.closes_at)}</div>
+            ${e.my_attempts ? `<div class="lv-weak" style="font-size:14px">أدّيته ${e.my_attempts === 1 ? "مرة" : e.my_attempts + " مرات"}. الترتيب في الأوائل يحتسب أول محاولة فقط، والإعادة تظهر للموجه.</div>`
+              : `<div style="font-size:14px">الأعلى درجة ثم الأسرع يتصدر الأوائل. المحاولة الأولى هي المحسوبة.</div>`}</div>
+          <button class="btn-gold" data-exam="${e.id}">${e.my_attempts ? "إعادة (تدريب)" : "ابدأ الاختبار"}</button></div>`).join("")}
         <div class="tiles">
           <div class="tile"><b>${atts.length}</b><span>تدريب واختبار</span></div>
           <div class="tile"><b>${answered ? pct(correct, answered) + "%" : "—"}</b><span>نسبة الصواب</span></div>
@@ -151,14 +165,153 @@
         <div class="cta">
           <div class="card"><span class="ic">🖥️</span><h3>محاكي الاختبار</h3><p class="muted">اختبر نفسك بنفس شكل ووقت الاختبار الحقيقي.</p><button data-go="sim">ابدأ المحاكاة</button></div>
           <div class="card"><span class="ic">🎯</span><h3>درّب نفسك بنفسك</h3><p class="muted">اختر المادة والتصنيف وعدد الأسئلة، والتصحيح فوري مع طريقة الحل.</p><button data-go="train">ابدأ التدريب</button></div>
-          <div class="card"><span class="ic">🔁</span><h3>أخطائي</h3><p class="muted">${wrongN} سؤال أخطأت فيها. يخرج السؤال من القائمة عندما تجيبه صحيحًا.</p><button id="homeBank" ${wrongN ? "" : "disabled"}>تدرّب على أخطائي</button></div>
+          <div class="card"><span class="ic">🔁</span><h3>أخطائي</h3><p class="muted">${wrongN} سؤال أخطأت فيها. يخرج السؤال من القائمة عندما تجيبه صحيحًا.</p><button data-go="mistakes">افتح ملف أخطائي</button></div>
+        </div>
+        <div class="card sec plan"><h3 style="margin-top:0">📋 خطة مراجعتك</h3>
+          ${plan.length ? `<p class="muted" style="margin-top:0">أضعف مهاراتك الآن. كل جلسة 10 أسئلة من المهارة، تبدأ بأسئلة أخطأت فيها.</p>
+            ${plan.map((x, i) => `<div class="planRow"><div><b>${i + 1}. ${esc(x.skill)}</b> <span class="muted">· ${esc(T.SUBJECTS[x.subject] || x.subject)}</span>
+              <div class="pbar"><i style="width:${x.pct}%;background:${T.level(x.pct).color}"></i></div><small class="muted">${x.pct}% صواب من ${qWord(x.answered)}</small></div>
+              <button class="btn-ghost" data-plan="${i}">تدرّب</button></div>`).join("")}
+            <button data-plan="all" style="margin-top:10px">ابدأ الخطة كاملة (${qWord(Math.min(15, plan.reduce((n, x) => n + x.ids.length, 0)))})</button>`
+          : `<p class="muted" style="margin:0">حل 20 سؤالًا على الأقل في «درّب نفسك بنفسك» أو «المحاكي»، ونجهّز لك خطة من أضعف مهاراتك.</p>`}
         </div>
         ${atts[0] ? `<div class="sec"><h3>آخر نشاط</h3>${attemptCard(atts[0])}</div>` : ""}
         ${stars.length ? `<p class="muted sec">لديك ${stars.filter(id => byId[id]).length} سؤال مميز بنجمة، تجدها في «درّب نفسك بنفسك».</p>` : ""}`;
       main().querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
-      const hb = $("homeBank"); if (hb) hb.onclick = () => startPractice("bank", "تدريب على الأخطاء", shuffle(wrong.filter(id => byId[id])));
+      main().querySelectorAll("[data-plan]").forEach(b => b.onclick = () => {
+        if (b.dataset.plan === "all") {
+          const ids = []; const per = Math.ceil(15 / plan.length);
+          plan.forEach(x => ids.push(...x.ids.slice(0, per)));
+          startPractice("practice", "خطة المراجعة", shuffle(ids.slice(0, 15)));
+        } else { const x = plan[+b.dataset.plan]; startPractice("practice", "خطة المراجعة: " + x.skill, x.ids); }
+      });
+      main().querySelectorAll("[data-exam]").forEach(b => b.onclick = async () => {
+        const e = exams.find(x => String(x.id) === b.dataset.exam);
+        const ids = e.question_ids.filter(id => byId[id]);
+        if (!ids.length) return alert("أسئلة هذا الاختبار غير متاحة الآن.");
+        if (e.my_attempts && !(await confirmBox("سبق أن أديت هذا الاختبار.\nالإعادة لا تغيّر ترتيبك، وتظهر للموجه كتكرار.\n\nهل تريد الإعادة؟", "نعم", "لا"))) return;
+        startExam("teacher", [{ ids: shuffle(ids), deadline: null, done: false }], { examId: e.id, title: e.title, spq: e.seconds_per_q });
+      });
       bindAttemptCards();
     } catch (e) { showErr(e); }
+  }
+
+  const qWord = n => n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? n + " أسئلة" : n + " سؤالًا";
+  // أضعف 3 مهارات (3 أسئلة على الأقل، أقل من 75%) مع 10 أسئلة لكل مهارة: أخطائي أولًا ثم أسئلة جديدة
+  function reviewPlan(rows, wrong) {
+    const g = {};
+    for (const r of rows || []) {
+      if (!r.skill || r.skill === "غير محددة") continue;
+      const k = r.subject + "|" + r.skill; g[k] ||= { subject: r.subject, skill: r.skill, answered: 0, correct: 0 };
+      g[k].answered += Number(r.answered) || 0; g[k].correct += Number(r.correct) || 0;
+    }
+    const wrongSet = new Set((wrong || []).map(String));
+    return Object.values(g).filter(x => x.answered >= 3).map(x => ({ ...x, pct: pct(x.correct, x.answered) }))
+      .filter(x => x.pct < 75).sort((a, b) => a.pct - b.pct || b.answered - a.answered).slice(0, 3)
+      .map(x => {
+        const all = Object.values(byId).filter(q => q.subject === x.subject && T.skillOf(q) === x.skill).map(q => String(q.id));
+        const w = shuffle(all.filter(id => wrongSet.has(id))), rest = shuffle(all.filter(id => !wrongSet.has(id)));
+        return { ...x, ids: [...w, ...rest].slice(0, 10) };
+      }).filter(x => x.ids.length);
+  }
+  // الأيام الباقية حتى موعد الاختبار (بتوقيت السعودية). null إذا لم يحدده الموجه أو مضى.
+  function daysLeft(d) {
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+    const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    const n = Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+    return n >= 0 ? n : null;
+  }
+
+  // ---------- الأوائل ----------
+  const PLACE = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+  let topExam = null;
+  // يضيف «مكرر» لمن تساوى مع من قبله في نفس المركز
+  function placeLabel(rows, i) {
+    const r = rows[i]; if (r.rnk == null) return "—";
+    const tie = i > 0 && rows[i - 1].rnk === r.rnk;
+    return "المركز " + (PLACE[r.rnk - 1] || r.rnk) + (tie ? " مكرر" : "");
+  }
+  async function pageTop() {
+    loading();
+    try {
+      const [all, certs] = await Promise.all([S.leaderboard(), S.certificates().catch(() => [])]);
+      const certBox = certs.length ? `<div class="card certBox"><h3 style="margin-top:0">🎖️ شهاداتي</h3>
+          ${certs.map(c => `<div class="certRow"><div><b>${esc(c.place || "شهادة تقدير")}</b><div class="muted" style="font-size:13px">${esc(c.occasion || "")}</div></div>
+            <a class="btn" href="certificate.html?code=${encodeURIComponent(c.code)}" target="_blank" rel="noopener">⬇️ تحميل الشهادة</a></div>`).join("")}</div>` : "";
+      const exams = [...new Map(all.map(r => [r.exam_id, r])).values()];
+      if (!exams.length) { main().innerHTML = `<div class="page-title">🏆 الأوائل</div>${certBox}<div class="card"><p class="muted">لا توجد نتائج بعد. عند انتهاء اختبار الأسبوع يظهر هنا أصحاب المراكز الأولى.</p></div>`; return; }
+      if (!exams.some(e => e.exam_id === topExam)) topExam = exams[0].exam_id;
+      const ex = exams.find(e => e.exam_id === topExam);
+      const rows = all.filter(r => r.exam_id === topExam);
+      const ranked = rows.filter(r => r.rnk != null);
+      const me = rows.find(r => r.is_me);
+      const pctOf = r => r.total ? Math.round(r.correct / r.total * 100) : 0;
+      const mmss = s => s == null ? "—" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      const podium = [1, 2, 3].map(k => ({ k, list: ranked.filter(r => r.rnk === k) })).filter(p => p.list.length);
+      main().innerHTML = `
+        <div class="row between"><div class="page-title">🏆 الأوائل</div>
+          ${exams.length > 1 ? `<select id="topSel" style="width:auto">${exams.map(e => `<option value="${e.exam_id}" ${e.exam_id === topExam ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>` : ""}</div>
+        <div class="page-sub">${esc(ex.title)} · شارك ${ex.participants} طالبًا · الأعلى درجة ثم الأسرع، بالمحاولة الأولى فقط.</div>
+        ${me ? `<div class="card myRank ${me.rnk != null && me.rnk <= 3 ? "gold" : ""}">${me.rnk != null
+            ? `ترتيبك: <b>${placeLabel(ranked, ranked.indexOf(me))}</b> من ${ranked.length} · درجتك ${me.correct}/${me.total} (${pctOf(me)}%) في ${mmss(me.seconds)}`
+            : `أعدت هذا الاختبار ${me.attempts === 2 ? "مرتين" : me.attempts + " مرات"}، فلا يدخل اسمك الترتيب. درجتك في المحاولة الأولى ${me.correct}/${me.total}.`}</div>`
+          : `<div class="card myRank"><span class="muted">لم تؤدِّ هذا الاختبار.</span></div>`}
+        ${certBox}
+        <div class="podium">${podium.map(p => `<div class="pod p${p.k}"><div class="medal">${["🥇", "🥈", "🥉"][p.k - 1]}</div>
+          <div class="pl">المركز ${PLACE[p.k - 1]}${p.list.length > 1 ? ` <small>(${p.list.length} مكرر)</small>` : ""}</div>
+          ${p.list.map(r => `<div class="nm">${esc(r.full_name)}${r.is_me ? " ⭐" : ""}</div><div class="muted" style="font-size:13px">${esc(r.class_name || "")} · ${pctOf(r)}% · ${mmss(r.seconds)}</div>`).join("")}</div>`).join("")}</div>
+        <div class="card sec"><h3 style="margin-top:0">أول 10</h3><table class="topTbl">
+          <tr><th>المركز</th><th>الاسم</th><th>الفصل</th><th>الدرجة</th><th>الزمن</th></tr>
+          ${ranked.map((r, i) => `<tr class="${r.rnk <= 3 ? "t3" : ""} ${r.is_me ? "me" : ""}"><td>${placeLabel(ranked, i)}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.class_name || "")}</td><td>${r.correct}/${r.total} (${pctOf(r)}%)</td><td>${mmss(r.seconds)}</td></tr>`).join("")}
+        </table></div>`;
+      const sel = $("topSel"); if (sel) sel.onchange = () => { topExam = Number(sel.value); pageTop(); };
+    } catch (e) { showErr(e); }
+  }
+
+  // ---------- ملف أخطائي ----------
+  let mistakesTab = "open";
+  async function pageMistakes() {
+    loading();
+    try {
+      const [wrong, corr] = await Promise.all([S.wrongBank(), S.corrected()]);
+      const open = wrong.filter(id => byId[id]), done = corr.filter(c => byId[c.question_id]);
+      const subjCount = ids => Object.keys(T.SUBJECTS).map(k => ({ k, n: ids.filter(id => byId[id].subject === k).length })).filter(x => x.n);
+      const list = mistakesTab === "open" ? open : done.map(c => c.question_id);
+      main().innerHTML = `
+        <div class="page-title">📝 ملف أخطائي</div>
+        <div class="page-sub">كل سؤال تخطئ فيه (في التدريب أو المحاكي أو الاختبار) يدخل هنا. حلّه لاحقًا: إذا أجبته صحيحًا ينتقل إلى «تم تصحيحها»، وإذا أخطأت يبقى ومعه طريقة الحل.</div>
+        <div class="tiles">
+          <div class="tile"><b class="lv-weak">${open.length}</b><span>تحتاج حل</span></div>
+          <div class="tile"><b class="lv-strong">${done.length}</b><span>تم تصحيحها</span></div>
+        </div>
+        <div class="seg mSeg" style="margin:16px 0">
+          <button type="button" data-mt="open" class="${mistakesTab === "open" ? "on" : ""}">❌ تحتاج حل (${open.length})</button>
+          <button type="button" data-mt="done" class="${mistakesTab === "done" ? "on" : ""}">✅ تم تصحيحها (${done.length})</button>
+        </div>
+        ${mistakesTab === "open" ? (open.length ? `
+          <div class="card"><b>حل أخطائي الآن</b>
+            <div class="row" style="flex-wrap:wrap;margin-top:10px">
+              <button data-solve="">كل المواد (${open.length})</button>
+              ${subjCount(open).map(x => `<button class="btn-ghost" data-solve="${x.k}">${T.SUBJECTS[x.k]} (${x.n})</button>`).join("")}
+            </div></div>` : `<div class="card"><p class="success">ما عندك أخطاء تحتاج حل 👏</p></div>`) : ""}
+        <div class="mList">${list.map((id, n) => mistakeCard(byId[id], n, mistakesTab === "done" ? done.find(c => c.question_id === id) : null)).join("")}</div>`;
+      main().querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { mistakesTab = b.dataset.mt; pageMistakes(); });
+      main().querySelectorAll("[data-solve]").forEach(b => b.onclick = () => {
+        const ids = shuffle(open.filter(id => !b.dataset.solve || byId[id].subject === b.dataset.solve));
+        startPractice("bank", "حل أخطائي" + (b.dataset.solve ? " — " + T.SUBJECTS[b.dataset.solve] : ""), ids);
+      });
+      main().querySelectorAll("[data-msol]").forEach(b => b.onclick = () => showSolution(byId[b.dataset.msol], b.closest(".qcard").querySelector(".sol")));
+    } catch (e) { showErr(e); }
+  }
+  function mistakeCard(q, n, corr) {
+    return `<div class="qcard" style="margin-bottom:12px">
+      <div class="qhead"><div class="t"><span class="badge ${q.subject}">${q.book ? esc(q.book) : T.SUBJECTS[q.subject]}</span> ${esc(T.skillOf(q))}
+        ${corr ? ` <span class="lv-strong" style="font-size:13px">· صُحّح ${new Date(corr.corrected_at).toLocaleDateString("ar-SA")}</span>` : ""}</div>
+        <button type="button" class="qa-sol" data-msol="${q.id}">💡 طريقة الحل</button></div>
+      ${q.text ? `<div class="qtext">${esc(q.text)}</div>` : ""}
+      ${q.image_url ? `<img class="qimg" src="${esc(q.image_url)}" alt="صورة السؤال"/>` : ""}
+      ${corr ? `<div class="opts">${["a", "b", "c", "d"].map(l => `<div class="opt ${l === q.correct ? "correct" : ""}"><span class="L">${T.LETTERS[l]}</span><span>${esc(q["option_" + l] || "")}</span></div>`).join("")}</div>` : ""}
+      <div class="sol hidden"></div></div>`;
   }
 
   // ---------- المحاكي ----------
@@ -217,10 +370,11 @@
   const sec = () => exam.sections[exam.sec];
   const curId = () => sec().ids[exam.idx];
   const answered = id => exam.answers[id] != null;
-  const examTitle = () => exam.type === "full" ? "محاكي اختبار (كامل)" : "محاكي اختبار (جزئي)";
+  const examTitle = () => exam.examId ? exam.title : exam.type === "full" ? "محاكي اختبار (كامل)" : "محاكي اختبار (جزئي)";
+  const spq = () => (exam && exam.spq) || SECONDS_PER_Q;
 
-  function startExam(type, sections) {
-    exam = { type, sections, sec: 0, idx: 0, answers: {}, seconds: {}, visited: {}, marked: {}, font: 2, phase: "instr", qStart: null };
+  function startExam(type, sections, meta) {
+    exam = { type, sections, sec: 0, idx: 0, answers: {}, seconds: {}, visited: {}, marked: {}, font: 2, phase: "instr", qStart: null, ...(meta || {}) };
     saveExam();
     resumeExam();
   }
@@ -235,13 +389,13 @@
   }
   function examInstr() {
     const total = exam.sections.reduce((n, s) => n + s.ids.length, 0);
-    const mins = Math.round(exam.sections[0].ids.length * SECONDS_PER_Q / 60);
+    const mins = Math.round(exam.sections[0].ids.length * spq() / 60);
     $("vExam").className = "exam";
     $("vExam").innerHTML = examBar() + `<div class="exWrap">
       <h2>تعليمات الاختبار</h2>
       <ul>
         <li>عدد الأقسام: ${exam.sections.length}، ومجموع الأسئلة: ${total} سؤال.</li>
-        <li>زمن كل قسم ${mins} دقيقة تقريبًا (${SECONDS_PER_Q} ثانية لكل سؤال)، ويظهر الوقت المتبقي أعلى اللوحة الجانبية.</li>
+        <li>زمن كل قسم ${mins} دقيقة تقريبًا (${spq()} ثانية لكل سؤال)، ويظهر الوقت المتبقي أعلى اللوحة الجانبية.</li>
         <li>تستطيع التنقل بين أسئلة القسم من الأرقام الجانبية، وتمييز أي سؤال للمراجعة.</li>
         <li>عند انتهاء وقت القسم أو الضغط على «إنهاء القسم» لا يمكن الرجوع إلى أسئلته.</li>
         <li>الأسئلة غير المجاب عنها تُحسب خاطئة وتُضاف إلى ملف أخطائك.</li>
@@ -262,7 +416,7 @@
       $("vExam").innerHTML = examBar(`⏱ سيبدأ القسم خلال ${n} ثوانٍ`) + `<div class="exWrap exInfo">
         <b>القسم ${names[exam.sec] || exam.sec + 1}</b>
         <div>عدد الأسئلة: ${s.ids.length} سؤال</div>
-        <div>الزمن للقسم: ${Math.round(s.ids.length * SECONDS_PER_Q / 60)} دقيقة</div></div>`;
+        <div>الزمن للقسم: ${Math.round(s.ids.length * spq() / 60)} دقيقة</div></div>`;
     };
     draw();
     clearInterval(timerId);
@@ -271,7 +425,8 @@
       if (n > 0) return draw();
       clearInterval(timerId);
       exam.phase = "run"; exam.idx = 0; exam.qStart = Date.now();
-      s.deadline = Date.now() + s.ids.length * SECONDS_PER_Q * 1000;
+      if (exam.examId && exam.sec === 0) S.examStart(exam.examId).catch(() => {});
+      s.deadline = Date.now() + s.ids.length * spq() * 1000;
       saveExam(); examRun();
     }, 1000);
   }
@@ -396,16 +551,17 @@
     clearInterval(timerId);
     const ids = exam.sections.flatMap(s => s.ids);
     const answers = ids.map(id => ({ question_id: id, chosen: exam.answers[id] || null, correct: exam.answers[id] === byId[id].correct, seconds: exam.seconds[id] ?? null }));
-    const title = exam.type === "full" ? "محاكي الاختبار — اختبار كامل" : "محاكي الاختبار — قسم واحد";
+    const title = exam.examId ? exam.title : exam.type === "full" ? "محاكي الاختبار — اختبار كامل" : "محاكي الاختبار — قسم واحد";
+    const examId = exam.examId;
     exam = null; localStorage.removeItem(EXAM_KEY);
-    await submitAndShow("mock", title, answers);
+    await submitAndShow(examId ? "exam" : "mock", title, answers, examId);
   }
 
-  async function submitAndShow(mode, title, answers) {
+  async function submitAndShow(mode, title, answers, examId) {
     view("vApp");
     main().innerHTML = `<div class="card"><p class="muted">جارٍ حفظ النتيجة…</p></div>`;
     let id = null, err = null;
-    try { id = await S.submit(mode, title, answers); } catch (e) { err = e; }
+    try { id = examId ? await S.submitExam(examId, answers) : await S.submit(mode, title, answers); } catch (e) { err = e; }
     const right = answers.filter(a => a.correct).length;
     const rows = answers.map(a => { const q = byId[a.question_id]; return { subject: q.subject, category: T.catOf(q), skill: T.skillOf(q), answered: 1, correct: a.correct ? 1 : 0 }; });
     main().innerHTML = `
@@ -413,15 +569,19 @@
         <div class="page-title">${esc(title)}</div>
         <div class="ring lv-${T.level(pct(right, answers.length)).key}" style="width:120px;height:120px;font-size:30px;margin:16px auto">${pct(right, answers.length)}%</div>
         <div class="sumline"><div><b class="lv-strong">${right}</b>صحيحة</div><div><b class="lv-weak">${answers.length - right}</b>خاطئة أو بدون إجابة</div><div><b>${answers.length}</b>عدد الأسئلة</div></div>
-        ${err ? `<p class="error">لم تُحفظ النتيجة: ${esc(err.message)}</p>` : `<p class="success">تم حفظ النتيجة وإضافة الأخطاء إلى ملف أخطائك.</p>`}
+        ${err ? `<p class="error">لم تُحفظ النتيجة: ${esc(err.message)}</p>` : mode === "bank"
+          ? `<p class="success">تم الحفظ: ${right} سؤال انتقل إلى «تم تصحيحها»${answers.length - right ? `، و${answers.length - right} باقٍ في «تحتاج حل»` : ""}.</p>`
+          : `<p class="success">تم حفظ النتيجة وإضافة الأخطاء إلى ملف أخطائك.</p>`}
         <div class="row" style="justify-content:center;margin-top:14px">
           ${id != null ? `<button id="rReview">مراجعة الإجابات وطريقة الحل</button>` : ""}
+          ${mode === "bank" ? `<button class="btn-gold" id="rMist">📝 ملف أخطائي</button>` : ""}
           <button class="btn-ghost" id="rHome">الرئيسية</button>
         </div>
       </div>
       <div class="card sec">${analysisHtml(rows)}</div>`;
     const rv = $("rReview"); if (rv) rv.onclick = () => location.hash = "log/" + id;
     $("rHome").onclick = () => go("home");
+    const rm = $("rMist"); if (rm) rm.onclick = () => go("mistakes");
   }
 
   // ---------- درّب نفسك بنفسك ----------
@@ -537,7 +697,8 @@
           let c = "opt"; if (picked) { if (l === q.correct) c += " correct"; else if (l === picked) c += " wrong"; }
           return `<button type="button" class="${c}" data-l="${l}" ${picked ? "disabled" : ""}><span class="L">${T.LETTERS[l]}</span><span>${esc(q["option_" + l] || "")}</span></button>`;
         }).join("")}</div>
-        ${picked ? `<div class="fb ${picked === q.correct ? "ok" : "bad"}">${picked === q.correct ? "إجابة صحيحة ✔" : `إجابة خاطئة — الصحيحة (${T.LETTERS[q.correct]})`}</div>` : ""}
+        ${picked ? `<div class="fb ${picked === q.correct ? "ok" : "bad"}">${picked === q.correct ? (p.mode === "bank" ? "إجابة صحيحة ✔ ينتقل السؤال إلى «تم تصحيحها» عند إنهاء التدريب" : "إجابة صحيحة ✔")
+          : `إجابة خاطئة — الصحيحة (${T.LETTERS[q.correct]})${p.mode === "bank" ? ". يبقى في «تحتاج حل»، اقرأ طريقة الحل وجرّبه لاحقًا" : ""}`}</div>` : ""}
         <div class="sol hidden" id="sol"></div>
         <div class="row between" style="margin-top:16px">
           <button class="btn-ghost" id="pPrev" ${p.idx === 0 ? "disabled" : ""}>→ السابق</button>
@@ -547,7 +708,7 @@
     main().querySelectorAll(".opt").forEach(b => b.onclick = () => {
       p.answers[id] = b.dataset.l; p.seconds[id] = Math.round((Date.now() - p.qStart) / 1000);
       localStorage.setItem(PRACTICE_KEY, JSON.stringify(p)); drawPractice();
-      if (q.explanation) showSolution(q, $("sol"), true);
+      if (q.explanation || b.dataset.l !== q.correct) showSolution(q, $("sol"), true);
     });
     bindQActions(main(), q);
     $("pPrev").onclick = () => { p.idx--; p.qStart = Date.now(); drawPractice(); };
@@ -663,7 +824,7 @@
       <div class="sol hidden"></div></div>`;
   }
 
-  // ---------- تحليلاتي ----------
+  // ---------- تحليل النتائج ----------
   function analysisHtml(rows) {
     if (!rows.length) return `<p class="muted">لا توجد إجابات بعد.</p>`;
     const subj = T.groupStats(rows, r => r.subject);
@@ -691,7 +852,7 @@
       const answered = rows.reduce((n, r) => n + r.answered, 0), correct = rows.reduce((n, r) => n + r.correct, 0);
       const mocks = atts.filter(a => a.mode === "mock").slice(0, 10).reverse();
       main().innerHTML = `
-        <div class="page-title">تحليلاتي</div><div class="page-sub">نتائجك في كل مادة وتصنيف ومهارة.</div>
+        <div class="page-title">تحليل النتائج</div><div class="page-sub">نتائجك في كل مادة وتصنيف ومهارة.</div>
         <div class="tiles">
           <div class="tile"><b>${answered}</b><span>سؤال أجبت عليه</span></div>
           <div class="tile"><b>${answered ? pct(correct, answered) + "%" : "—"}</b><span>نسبة الصواب</span></div>
@@ -706,12 +867,22 @@
 
   // ---------- البداية ----------
   async function init() {
-    $("demoNotice").classList.toggle("hidden", T.isConfigured());
+    let st;
+    try { st = await S.init(); } catch (e) { st = { state: "error" }; }
+    if (st.state !== "ok") {
+      view("vLogin");
+      if (st.state === "locked") { $("gateTitle").textContent = "التحصيلي غير مفعّل لك"; $("gateText").textContent = "التحصيلي متاح لطلاب الثالث الثانوي، ولطلاب الأول والثاني بموافقة الموجه الطلابي. ارجع إلى تمكّن واضغط «🙋 اطلب التفعيل»."; }
+      if (st.state === "setup") { $("gateTitle").textContent = "التحصيلي قيد التجهيز"; $("gateText").textContent = "لم تُجهَّز قاعدة بيانات التحصيلي بعد. أبلغ الإدارة."; }
+      if (st.state === "error") $("loginErr").textContent = "تعذر الاتصال بالخادم. حدّث الصفحة.";
+      return;
+    }
+    // طالب مختلف على نفس الجهاز: نمسح الاختبار/التدريب المحفوظ
+    const lastKey = "najm_last_student";
+    if (localStorage.getItem(lastKey) !== st.student.national_id) { localStorage.removeItem(EXAM_KEY); localStorage.removeItem(PRACTICE_KEY); localStorage.setItem(lastKey, st.student.national_id); }
     try { bank = (await T.loadQuestions()).questions; }
-    catch (e) { bank = []; $("loginErr").textContent = "تعذر تحميل الأسئلة: " + (e.message || e); }
+    catch (e) { bank = []; }
     byId = Object.fromEntries(bank.map(q => [String(q.id), q]));
-    if (!S.get()) { view("vLogin"); return; }
-    try { await afterLogin(); } catch (e) { S.logout(); view("vLogin"); $("loginErr").textContent = e.message; }
+    try { await afterLogin(); } catch (e) { view("vLogin"); $("loginErr").textContent = e.message; }
   }
   init();
 })();
