@@ -4,16 +4,16 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="robots" content="noindex"/>
-  <title>إدارة الأسئلة — منصة النجم</title>
+  <title>إدارة الأسئلة — تمكّن</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="brandHead"><img src="logo.svg" alt=""/><h1>منصة النجم</h1></div>
+    <div class="brandHead"><img src="logo.svg" alt=""/><h1>تمكّن — التحصيلي</h1></div>
     <h2 style="text-align:center;margin:6px 0 0">إدارة الأسئلة</h2>
-    <p class="muted center"><a href="index.html" >صفحة الطلاب</a> · <a href="counselor.html" >دخول الموجه</a></p>
+    <p class="muted center"><a href="../admin.html">لوحة إدارة تمكّن</a> · <a href="counselor.html">أوائل وتقارير التحصيلي</a></p>
   </header>
 
   <div id="notConfigured" class="notice hidden">
@@ -21,18 +21,18 @@
   </div>
 
   <!-- تسجيل الدخول -->
-  <section class="card hidden" id="loginCard">
-    <h2>تسجيل الدخول</h2>
-    <label class="field"><span>البريد</span><input type="email" id="email" autocomplete="username"/></label>
-    <label class="field"><span>كلمة المرور</span><input type="password" id="password" autocomplete="current-password"/></label>
-    <div class="row"><button id="loginBtn" type="button">دخول</button></div>
+  <section class="card hidden" id="loginCard" style="text-align:center">
+    <h2>ادخل من لوحة إدارة تمكّن</h2>
+    <p class="muted">صفحات التحصيلي تستخدم دخول إدارة تمكّن نفسه. سجّل دخولك في لوحة الإدارة ثم ارجع لهذه الصفحة (أو افتحها من تبويب «🧪 التحصيلي»).</p>
+    <input type="hidden" id="email"/><input type="hidden" id="password"/>
+    <div class="row" style="justify-content:center"><a class="btn" id="loginBtn" href="../admin.html">دخول لوحة إدارة تمكّن</a></div>
     <div class="error" id="loginErr"></div>
   </section>
 
   <section id="adminArea" class="hidden">
     <div class="row space noPrint" style="margin:0 0 16px">
       <span class="muted" id="whoami"></span>
-      <button class="secondary" id="logoutBtn" type="button">تسجيل الخروج</button>
+      <button class="secondary" id="logoutBtn" type="button">↩ لوحة إدارة تمكّن</button>
     </div>
     <div class="tabs">
       <button type="button" data-tab="excelTab" class="active">رفع ملف إكسل</button>
@@ -170,9 +170,9 @@
 <dialog id="editDlg" style="max-width:760px;width:96vw;border:0;border-radius:16px;padding:20px"><h2 id="editTitle" style="margin-top:0"></h2><form id="editForm"></form></dialog>
 <style>.subjTools{background:#f6f9fc;border:1px solid #dde6f0;border-radius:12px;padding:14px;margin-bottom:12px}</style>
 <datalist id="catList"></datalist><datalist id="skillList"></datalist>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
+<script src="tk-client.js"></script>
 <script src="common.js"></script>
 <script>
 (function () {

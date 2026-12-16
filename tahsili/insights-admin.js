@@ -111,7 +111,7 @@
         $("inMsg").textContent = r.error ? r.error.message : (d ? "✔ تم الحفظ، ويظهر للطلاب الآن." : "✔ أُخفي العد التنازلي.");
       };
     } catch (e) {
-      box.innerHTML = `<div class="card"><p class="error">${esc(/counselor_|app_settings/.test(e.message || "") ? "نفّذ ملف upgrade-tamakkon-exams.sql المحدّث في Supabase أولًا." : (e.message || e))}</p></div>`;
+      box.innerHTML = `<div class="card"><p class="error">${esc(/counselor_|app_settings/.test(e.message || "") ? "نفّذ ملف upgrade-tahsili.sql في phpMyAdmin أولًا." : (e.message || e))}</p></div>`;
     }
   }
 })();

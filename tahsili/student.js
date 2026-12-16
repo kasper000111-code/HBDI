@@ -1,4 +1,4 @@
-// منصة النجم — تطبيق الطالب
+// تمكّن — التحصيلي: تطبيق الطالب (يعمل داخل تمكّن على نفس قاعدة MySQL)
 (function () {
   const T = window.Tahsili;
   const S = T.student;
@@ -17,8 +17,7 @@
   const GRADES = ["الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي", "متخرج"];
 
   // روابط «العودة إلى تمكّن»
-  const tamakkonUrl = (window.TAHSILI_CONFIG || {}).TAMAKKON_URL;
-  if (tamakkonUrl) document.querySelectorAll("[data-tamakkon]").forEach(a => { a.href = tamakkonUrl; a.classList.remove("hidden"); });
+  document.querySelectorAll("[data-tamakkon]").forEach(a => { a.href = T.tamakkonUrl(); a.classList.remove("hidden"); });
 
   let bank = [], byId = {}, profile = null, gradeFixed = false;
   let exam = null, practice = null, timerId = null;
@@ -50,15 +49,9 @@
   }
 
   // ---------- الدخول ----------
-  $("loginForm").onsubmit = async e => {
-    e.preventDefault();
-    $("loginErr").textContent = "";
-    const nid = $("nid").value.trim();
-    if (!/^\d{10}$/.test(nid)) { $("loginErr").textContent = "رقم الهوية يجب أن يكون 10 أرقام."; return; }
-    try { await S.login(nid, $("pw").value); await afterLogin(); }
-    catch (err) { $("loginErr").textContent = err.message; }
-  };
-  $("logoutBtn").onclick = () => { S.logout(); localStorage.removeItem(EXAM_KEY); localStorage.removeItem(PRACTICE_KEY); location.hash = ""; location.reload(); };
+  // «خروج» يرجع إلى تمكّن (الجلسة نفسها)، ومن هناك يسجّل الخروج إن أراد
+  $("logoutBtn").textContent = "تمكّن ↩";
+  $("logoutBtn").onclick = () => S.logout();
 
   async function afterLogin() {
     profile = await S.profile();
@@ -874,24 +867,22 @@
 
   // ---------- البداية ----------
   async function init() {
-    $("demoNotice").classList.toggle("hidden", T.isConfigured());
-    try { bank = (await T.loadQuestions()).questions; }
-    catch (e) { bank = []; $("loginErr").textContent = "تعذر تحميل الأسئلة: " + (e.message || e); }
-    byId = Object.fromEntries(bank.map(q => [String(q.id), q]));
-    // دخول مباشر من تمكّن: الرابط ينتهي بـ #sso=رمز مؤقت
-    const sso = (location.hash.match(/^#sso=([0-9a-f-]{36})$/i) || [])[1];
-    if (sso) {
-      history.replaceState(null, "", location.pathname + location.search);
-      const prev = S.get();
-      try {
-        S.logout();
-        const now = await S.ssoLogin(sso);
-        if (!prev || prev.national_id !== now.national_id) { localStorage.removeItem(EXAM_KEY); localStorage.removeItem(PRACTICE_KEY); }
-      }
-      catch (e) { view("vLogin"); $("loginErr").textContent = e.message; return; }
+    let st;
+    try { st = await S.init(); } catch (e) { st = { state: "error" }; }
+    if (st.state !== "ok") {
+      view("vLogin");
+      if (st.state === "locked") { $("gateTitle").textContent = "التحصيلي غير مفعّل لك"; $("gateText").textContent = "التحصيلي متاح لطلاب الثالث الثانوي، ولطلاب الأول والثاني بموافقة الموجه الطلابي. ارجع إلى تمكّن واضغط «🙋 اطلب التفعيل»."; }
+      if (st.state === "setup") { $("gateTitle").textContent = "التحصيلي قيد التجهيز"; $("gateText").textContent = "لم تُجهَّز قاعدة بيانات التحصيلي بعد. أبلغ الإدارة."; }
+      if (st.state === "error") $("loginErr").textContent = "تعذر الاتصال بالخادم. حدّث الصفحة.";
+      return;
     }
-    if (!S.get()) { view("vLogin"); return; }
-    try { await afterLogin(); } catch (e) { S.logout(); view("vLogin"); $("loginErr").textContent = e.message; }
+    // طالب مختلف على نفس الجهاز: نمسح الاختبار/التدريب المحفوظ
+    const lastKey = "najm_last_student";
+    if (localStorage.getItem(lastKey) !== st.student.national_id) { localStorage.removeItem(EXAM_KEY); localStorage.removeItem(PRACTICE_KEY); localStorage.setItem(lastKey, st.student.national_id); }
+    try { bank = (await T.loadQuestions()).questions; }
+    catch (e) { bank = []; }
+    byId = Object.fromEntries(bank.map(q => [String(q.id), q]));
+    try { await afterLogin(); } catch (e) { view("vLogin"); $("loginErr").textContent = e.message; }
   }
   init();
 })();

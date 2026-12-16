@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="robots" content="noindex"/>
-<title>التحقق من الشهادة — منصة النجم</title>
+<title>التحقق من الشهادة — تمكّن</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml"/>
 <style>
   body { margin: 0; font-family: Tajawal, "Segoe UI", Arial, sans-serif; background: #eef2f6; color: #1c2b36; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
@@ -25,15 +25,15 @@
 </style>
 </head>
 <body>
-<div class="card" id="card"><div class="head"><img src="logo.svg" alt=""/>منصة النجم — التحصيلي</div><p>جارٍ التحقق…</p></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div class="card" id="card"><div class="head"><img src="logo.svg" alt=""/>تمكّن — التحصيلي</div><p>جارٍ التحقق…</p></div>
 <script src="config.js"></script>
+<script src="tk-client.js"></script>
 <script src="common.js"></script>
 <script>
 (async function () {
   const T = window.Tahsili, esc = T.escapeHtml;
   const card = document.getElementById("card");
-  const head = `<div class="head"><img src="logo.svg" alt=""/>منصة النجم — التحصيلي</div>`;
+  const head = `<div class="head"><img src="logo.svg" alt=""/>تمكّن — التحصيلي</div>`;
   const form = (v = "") => `<form id="f"><input name="c" value="${esc(v)}" placeholder="رمز الشهادة" maxlength="20" autocomplete="off"/><button>تحقق</button></form>`;
   const code = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
   function bind() { const f = document.getElementById("f"); if (f) f.onsubmit = ev => { ev.preventDefault(); location.search = "?c=" + encodeURIComponent(f.c.value.trim()); }; }

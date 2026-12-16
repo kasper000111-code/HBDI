@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="robots" content="noindex"/>
-<title>شهادات التقدير — منصة النجم</title>
+<title>شهادات التقدير — تمكّن</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&family=Reem+Kufi:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=El+Messiri:wght@400;700&display=swap" rel="stylesheet"/>
@@ -209,14 +209,14 @@
   </aside>
 
   <main>
-    <div class="sbar"><button class="btn pri" id="sPrint">⬇️ تحميل الشهادة (حفظ PDF)</button><span class="muted">من نافذة الطباعة اختر «حفظ بتنسيق PDF»</span><a href="index.html#top">↩️ رجوع للمنصة</a></div>
+    <div class="sbar"><button class="btn pri" id="sPrint">⬇️ تحميل الشهادة (حفظ PDF)</button><span class="muted">من نافذة الطباعة اختر «حفظ بتنسيق PDF»</span><a href="index.html#top">↩️ رجوع للتحصيلي</a></div>
     <div class="stage" id="stage"></div>
   </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
+<script src="tk-client.js"></script>
 <script src="common.js"></script>
 <script>
 (function () {
@@ -418,11 +418,11 @@
   // الطالب يفتح شهادته من صفحة «الأوائل»: بالتصميم الذي اعتمده الموجه
   async function studentMode(code) {
     document.body.classList.add("studentMode");
-    document.title = "شهادتي — منصة النجم";
+    document.title = "شهادتي — تمكّن";
     $("#stage").innerHTML = `<p style="text-align:center">جارٍ تحميل الشهادة…</p>`;
     try {
       const S = T.student;
-      if (!S.get()) throw new Error("سجّل الدخول في المنصة أولًا ثم افتح الشهادة من صفحة «الأوائل».");
+      if ((await S.init()).state !== "ok") throw new Error("سجّل دخولك في تمكّن أولًا ثم افتح الشهادة من صفحة «الأوائل» في التحصيلي.");
       const [certs, design] = await Promise.all([S.certificates(), S.certDesign()]);
       const c = certs.find(x => x.code === code);
       if (!c) throw new Error("لم نجد هذه الشهادة في حسابك.");

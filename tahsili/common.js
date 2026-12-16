@@ -59,20 +59,9 @@ window.Tahsili = (function () {
     return map[s] || null;
   }
 
-  function isConfigured() {
-    const c = window.TAHSILI_CONFIG || {};
-    return !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY && window.supabase);
-  }
-
-  let _client = null;
-  function client() {
-    if (!isConfigured()) return null;
-    if (!_client) {
-      const c = window.TAHSILI_CONFIG;
-      _client = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY);
-    }
-    return _client;
-  }
+  // التحصيلي يعمل على قاعدة تمكّن نفسها عبر api.php (انظر tk-client.js)
+  function isConfigured() { return !!window.TKDB; }
+  function client() { return window.TKDB || null; }
 
   async function loadQuestions() {
     const db = client();
@@ -191,7 +180,7 @@ window.Tahsili = (function () {
   const skillOf = q => (q.skill || "").trim() || "غير محددة";
 
   // ---------- حساب الطالب ----------
-  // يعمل مع Supabase، أو محليًا في وضع التجربة إذا لم تُربط القاعدة
+  // الطالب يأتي من جلسة تمكّن نفسها (api.php)، والبيانات في جداول th_ على قاعدة تمكّن
   const STUDENT_KEY = "najm_student_v1";
   const DEMO_KEY = "najm_demo_data_v1";
   const demo = {
@@ -206,40 +195,30 @@ window.Tahsili = (function () {
   }
   function useDemo() { const s = student.get(); return !client() || !s || s.demo; }
   async function rpc(name, args) {
-    const { data, error } = await client().rpc(name, { p_token: student.get().token, ...args });
+    const { data, error } = await client().rpc(name, args || {});
     if (error) {
-      if (/الجلسة/.test(error.message)) { student.logout(); location.reload(); }
+      if (error.status === 401 || /سجّل دخولك|تم تغيير الحساب/.test(error.message)) { location.href = tamakkonUrl(); }
       throw new Error(error.message);
     }
     return data;
   }
+  function tamakkonUrl() { return new URL((window.TAHSILI_CONFIG && window.TAHSILI_CONFIG.TAMAKKON_URL) || "../", location.href).href; }
 
+  // الطالب = جلسة تمكّن نفسها (لا دخول ثانٍ). init() يقرأ الجلسة من الخادم.
+  let _me = null;
   const student = {
-    get() { try { return JSON.parse(localStorage.getItem(STUDENT_KEY) || "null"); } catch { return null; } },
-    async login(nid, password) {
-      nid = String(nid).trim();
-      const db = client();
-      if (!db) {
-        const s = { token: "demo", national_id: nid, demo: true };
-        localStorage.setItem(STUDENT_KEY, JSON.stringify(s)); return s;
-      }
-      const { data, error } = await db.rpc("student_login", { p_national_id: nid, p_password: password });
-      if (error) throw new Error(error.message);
-      const s = { token: data[0].token, national_id: nid };
-      localStorage.setItem(STUDENT_KEY, JSON.stringify(s));
-      return s;
+    get() { return _me; },
+    // يعيد {state: "ok"|"login"|"locked"|"setup"} ويحفظ بيانات الطالب
+    async init() {
+      const m = await client().me(true);
+      if (!m || !m.ok) return { state: "error" };
+      if (!m.ready) return { state: "setup" };
+      if (!m.student) return { state: "login" };
+      if (!m.student.allowed) return { state: "locked", student: m.student };
+      _me = { token: "session", ...m.student };
+      return { state: "ok", student: _me };
     },
-    // رمز مؤقت يرسله موقع تمكّن بعد دخول الطالب هناك
-    async ssoLogin(code) {
-      const db = client();
-      if (!db) throw new Error("قاعدة البيانات غير مربوطة.");
-      const { data, error } = await db.rpc("student_sso_login", { p_code: code });
-      if (error || !data || !data.length) throw new Error("انتهت صلاحية رابط الدخول. ارجع إلى تمكّن واختر التحصيلي مرة ثانية.");
-      const s = { token: data[0].token, national_id: data[0].national_id, via: "tamakkon" };
-      localStorage.setItem(STUDENT_KEY, JSON.stringify(s));
-      return s;
-    },
-    logout() { localStorage.removeItem(STUDENT_KEY); },
+    logout() { _me = null; location.href = tamakkonUrl(); },
 
     async profile() {
       if (useDemo()) return demoData().profile;
@@ -364,6 +343,6 @@ window.Tahsili = (function () {
     }
   };
 
-  return { SUBJECTS, LETTERS, BOOKS, DIFFICULTY, normalizeDifficulty, normalizeBook, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
+  return { tamakkonUrl, SUBJECTS, LETTERS, BOOKS, DIFFICULTY, normalizeDifficulty, normalizeBook, normalizeSubject, normalizeAnswer, isConfigured, client, loadQuestions, escapeHtml, guessSubject, parseQuestionText,
            level, groupStats, catOf, skillOf, student };
 })();

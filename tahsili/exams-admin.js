@@ -60,7 +60,7 @@
       db.from("exams").select("*").order("created_at", { ascending: false }).limit(100),
       db.rpc("counselor_exam_counts")
     ]);
-    if (ex.error) throw new Error(/exams/.test(ex.error.message) ? "نفّذ ملف upgrade-tamakkon-exams.sql في Supabase أولًا." : ex.error.message);
+    if (ex.error) throw new Error(/exams/.test(ex.error.message) ? "نفّذ ملف upgrade-tahsili.sql في phpMyAdmin أولًا." : ex.error.message);
     bank = q.questions;
     exams = ex.data;
     counts = Object.fromEntries((ct.data || []).map(c => [c.exam_id, c]));
@@ -226,7 +226,7 @@
             <button type="button" class="secondary" id="bCert">🎖️ شهادات الأوائل</button>
           </div>
         </div>
-        <div class="brandHead" style="justify-content:flex-start;margin-top:10px"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>منصة النجم — أوائل التحصيلي</b></div>
+        <div class="brandHead" style="justify-content:flex-start;margin-top:10px"><img src="logo.svg" alt="" style="width:34px;height:34px"/><b>تمكّن — أوائل التحصيلي</b></div>
         <h2 style="margin:8px 0 2px">🏆 ${esc(e.title)}${cls ? " — فصل " + esc(cls) : ""}</h2>
         <p class="muted" style="margin-top:0">${e.question_ids.length} سؤال · ${fmt(e.opens_at)} ← ${fmt(e.closes_at)} · شارك ${rows.length} طالبًا</p>
         <p class="legend" style="font-size:14px"><span>🟩 أول ${TOP} (الأعلى درجة ثم الأسرع، بمحاولة واحدة)</span><span>🟥 كرّر الاختبار: لا يدخل الترتيب</span></p>
